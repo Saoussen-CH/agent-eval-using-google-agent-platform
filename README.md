@@ -13,7 +13,6 @@ Run the **Quality Flywheel** of agent evaluation in Google Agent Platform end to
 | `codelab/export.sh` | Regenerates everything, exports the codelab to HTML with `claat`, and copies the site to `docs/` |
 | `codelab/diagrams/` | Images used by the codelab |
 | `docs/` | The exported site, ready for GitHub Pages |
-| `notebook/` | The earlier notebook version of this work. The codelab doesn't use it |
 
 ## Update the codelab
 
