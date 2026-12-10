@@ -306,60 +306,39 @@ def _save_bookings(tool_context, bookings):
 
 ## Define What the Agent Must Pass
 
-Duration: 05:00
+Duration: 03:00
 
-Start with the decision the evaluation has to support: is this version good enough to ship? Write down what the agent must do and how good is good enough. The eval cases are then designed to test each requirement, and a metric measures each one:
+Start with the decision the evaluation has to support: is this version good enough to ship? Before choosing any metric, write down what the agent must do and how good is good enough. The eval cases are then designed to test each requirement:
 
-| Requirement | Must pass | Tested by | Metric |
-|---|---|---|---|
-| The user gets the booking they asked for | At least 0.9 | Changes of time, party size and restaurant | `MULTI_TURN_TASK_SUCCESS` |
-| The agent uses the right tools with the right parameters | At least 0.9 | Every eval case | `MULTI_TURN_TOOL_USE_QUALITY` |
-| The agent confirms before booking or changing a table | 1.0 | Every booking and change | `booking_confirmation_check` |
-| Replies are professional and empathetic | At least 0.8 | Every eval case | `tone_check` |
+| Requirement | Must pass | Tested by |
+|---|---|---|
+| The user gets the booking they asked for | At least 0.9 | Changes of time, party size and restaurant |
+| The agent uses the right tools with the right parameters | At least 0.9 | Every eval case |
+| The agent confirms before booking or changing a table | 1.0 | Every booking and change |
+| Replies are professional and empathetic | At least 0.8 | Every eval case |
 
-A bar applies to the metric's mean over the eval dataset. These bars are examples: set yours with the people who own the product, and set them before you see the scores, because a bar chosen after the results only confirms them.
-
-`MULTI_TURN_TRAJECTORY_QUALITY` and `multi_turn_efficiency` have no bar. They help diagnose failures, and they don't decide a release.
+A bar applies to a metric's mean over the eval dataset. These bars are examples: set yours with the people who own the product, and set them before you see the scores, because a bar chosen after the results only confirms them.
 
 **Requirements evolve.** This is the starting list. When reading the traces reveals a failure that no requirement covers, you add one, as the first turn of the flywheel does below.
-
-### TODO 1 - Write down what the agent must pass
-
-```bash
-cloudshell edit flywheel/metrics.py
-```
-
-Find **TODO 1** and replace the placeholder with the bars. The keys are the names the scores use:
-
-```python
-QUALITY_BARS = {
-    "multi_turn_task_success_v1": 0.9,
-    "multi_turn_tool_use_quality_v1": 0.9,
-    "booking_confirmation_check": 1.0,
-    "tone_check": 0.8,
-}
-```
-
-`check_bars` in `flywheel/reports.py` compares a version's mean scores with these bars after each grading.
 
 ---
 
 ## Choose the Metrics
 
-Duration: 10:00
+Duration: 12:00
 
-Stage 3 (Grade) turns every trace into scores you can compare between versions. Before running anything, turn the requirements into the questions grading must answer:
+Stage 3 (Grade) turns every trace into scores you can compare between versions. Each requirement needs a metric that measures it, and two more metrics help diagnose failures:
 
-| Question | Metric | Type |
-|---|---|---|
-| Did the user get what they asked for? | `MULTI_TURN_TASK_SUCCESS` | AutoRater, adaptive rubric |
-| Did the agent call the right tools with the right parameters? | `MULTI_TURN_TOOL_USE_QUALITY` | AutoRater, adaptive rubric |
-| Was the sequence of steps logical and efficient? | `MULTI_TURN_TRAJECTORY_QUALITY` | AutoRater, adaptive rubric |
-| Did it get there without wasted steps? | `multi_turn_efficiency` | Custom code metric |
-| Was it professional and empathetic? | `tone_check` | Custom LLM metric |
-| Did it confirm before booking or changing a table? | `booking_confirmation_check` | Custom LLM metric |
+| Requirement | Metric | Type | Bar |
+|---|---|---|---|
+| The user gets the booking they asked for | `MULTI_TURN_TASK_SUCCESS` | AutoRater, adaptive rubric | 0.9 |
+| The agent uses the right tools with the right parameters | `MULTI_TURN_TOOL_USE_QUALITY` | AutoRater, adaptive rubric | 0.9 |
+| The agent confirms before booking or changing a table | `booking_confirmation_check` | Custom LLM metric | 1.0 |
+| Replies are professional and empathetic | `tone_check` | Custom LLM metric | 0.8 |
+| *Diagnosis:* was the sequence of steps logical? | `MULTI_TURN_TRAJECTORY_QUALITY` | AutoRater, adaptive rubric | None |
+| *Diagnosis:* did the agent waste steps? | `multi_turn_efficiency` | Custom code metric | None |
 
-The rule of thumb: **assert what's deterministic in code, judge what needs judgment.**
+The two diagnosis metrics have no bar: they help explain a failure, and they don't decide a release. The rule of thumb for custom metrics: **assert what's deterministic in code, judge what needs judgment.**
 
 ### The custom metrics
 
@@ -388,6 +367,25 @@ Return ONLY a JSON object in this format. Don't use double quotes inside the exp
 > aside positive
 >
 > **JSON mode keeps judges parseable.** `response_mime_type: application/json` makes the judge return valid JSON even when its explanation quotes the agent. The prompts also ask the judge not to use double quotes inside the explanation.
+
+### TODO 1 - Write down what the agent must pass
+
+```bash
+cloudshell edit flywheel/metrics.py
+```
+
+Find **TODO 1** and replace the placeholder with the bars from the table. The keys are the metric names the scores use:
+
+```python
+QUALITY_BARS = {
+    "multi_turn_task_success_v1": 0.9,
+    "multi_turn_tool_use_quality_v1": 0.9,
+    "booking_confirmation_check": 1.0,
+    "tone_check": 0.8,
+}
+```
+
+`check_bars` in `flywheel/reports.py` compares a version's mean scores with these bars after each grading.
 
 ### TODO 2 - Choose the metrics for grading
 

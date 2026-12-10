@@ -359,87 +359,76 @@ def _save_bookings(tool_context, bookings):
 
       </google-codelab-step>
     
-      <google-codelab-step label="Define What the Agent Must Pass" duration="5">
-        <p>Start with the decision the evaluation has to support: is this version good enough to ship? Write down what the agent must do and how good is good enough. The eval cases are then designed to test each requirement, and a metric measures each one:</p>
+      <google-codelab-step label="Define What the Agent Must Pass" duration="3">
+        <p>Start with the decision the evaluation has to support: is this version good enough to ship? Before choosing any metric, write down what the agent must do and how good is good enough. The eval cases are then designed to test each requirement:</p>
 <table>
 <tr><td colspan="1" rowspan="1"><p>Requirement</p>
 </td><td colspan="1" rowspan="1"><p>Must pass</p>
 </td><td colspan="1" rowspan="1"><p>Tested by</p>
-</td><td colspan="1" rowspan="1"><p>Metric</p>
 </td></tr>
 <tr><td colspan="1" rowspan="1"><p>The user gets the booking they asked for</p>
 </td><td colspan="1" rowspan="1"><p>At least 0.9</p>
 </td><td colspan="1" rowspan="1"><p>Changes of time, party size and restaurant</p>
-</td><td colspan="1" rowspan="1"><p><code>MULTI_TURN_TASK_SUCCESS</code></p>
 </td></tr>
 <tr><td colspan="1" rowspan="1"><p>The agent uses the right tools with the right parameters</p>
 </td><td colspan="1" rowspan="1"><p>At least 0.9</p>
 </td><td colspan="1" rowspan="1"><p>Every eval case</p>
-</td><td colspan="1" rowspan="1"><p><code>MULTI_TURN_TOOL_USE_QUALITY</code></p>
 </td></tr>
 <tr><td colspan="1" rowspan="1"><p>The agent confirms before booking or changing a table</p>
 </td><td colspan="1" rowspan="1"><p>1.0</p>
 </td><td colspan="1" rowspan="1"><p>Every booking and change</p>
-</td><td colspan="1" rowspan="1"><p><code>booking_confirmation_check</code></p>
 </td></tr>
 <tr><td colspan="1" rowspan="1"><p>Replies are professional and empathetic</p>
 </td><td colspan="1" rowspan="1"><p>At least 0.8</p>
 </td><td colspan="1" rowspan="1"><p>Every eval case</p>
-</td><td colspan="1" rowspan="1"><p><code>tone_check</code></p>
 </td></tr>
 </table>
-<p>A bar applies to the metric&#39;s mean over the eval dataset. These bars are examples: set yours with the people who own the product, and set them before you see the scores, because a bar chosen after the results only confirms them.</p>
-<p><code>MULTI_TURN_TRAJECTORY_QUALITY</code> and <code>multi_turn_efficiency</code> have no bar. They help diagnose failures, and they don&#39;t decide a release.</p>
+<p>A bar applies to a metric&#39;s mean over the eval dataset. These bars are examples: set yours with the people who own the product, and set them before you see the scores, because a bar chosen after the results only confirms them.</p>
 <p><strong>Requirements evolve.</strong> This is the starting list. When reading the traces reveals a failure that no requirement covers, you add one, as the first turn of the flywheel does below.</p>
-<h2 is-upgraded>TODO 1 - Write down what the agent must pass</h2>
-<pre><code language="language-bash" class="language-bash">cloudshell edit flywheel/metrics.py
-</code></pre>
-<p>Find <strong>TODO 1</strong> and replace the placeholder with the bars. The keys are the names the scores use:</p>
-<pre><code language="language-python" class="language-python">QUALITY_BARS = {
-    &#34;multi_turn_task_success_v1&#34;: 0.9,
-    &#34;multi_turn_tool_use_quality_v1&#34;: 0.9,
-    &#34;booking_confirmation_check&#34;: 1.0,
-    &#34;tone_check&#34;: 0.8,
-}
-</code></pre>
-<p><code>check_bars</code> in <code>flywheel/reports.py</code> compares a version&#39;s mean scores with these bars after each grading.</p>
 
 
       </google-codelab-step>
     
-      <google-codelab-step label="Choose the Metrics" duration="10">
-        <p>Stage 3 (Grade) turns every trace into scores you can compare between versions. Before running anything, turn the requirements into the questions grading must answer:</p>
+      <google-codelab-step label="Choose the Metrics" duration="12">
+        <p>Stage 3 (Grade) turns every trace into scores you can compare between versions. Each requirement needs a metric that measures it, and two more metrics help diagnose failures:</p>
 <table>
-<tr><td colspan="1" rowspan="1"><p>Question</p>
+<tr><td colspan="1" rowspan="1"><p>Requirement</p>
 </td><td colspan="1" rowspan="1"><p>Metric</p>
 </td><td colspan="1" rowspan="1"><p>Type</p>
+</td><td colspan="1" rowspan="1"><p>Bar</p>
 </td></tr>
-<tr><td colspan="1" rowspan="1"><p>Did the user get what they asked for?</p>
+<tr><td colspan="1" rowspan="1"><p>The user gets the booking they asked for</p>
 </td><td colspan="1" rowspan="1"><p><code>MULTI_TURN_TASK_SUCCESS</code></p>
 </td><td colspan="1" rowspan="1"><p>AutoRater, adaptive rubric</p>
+</td><td colspan="1" rowspan="1"><p>0.9</p>
 </td></tr>
-<tr><td colspan="1" rowspan="1"><p>Did the agent call the right tools with the right parameters?</p>
+<tr><td colspan="1" rowspan="1"><p>The agent uses the right tools with the right parameters</p>
 </td><td colspan="1" rowspan="1"><p><code>MULTI_TURN_TOOL_USE_QUALITY</code></p>
 </td><td colspan="1" rowspan="1"><p>AutoRater, adaptive rubric</p>
+</td><td colspan="1" rowspan="1"><p>0.9</p>
 </td></tr>
-<tr><td colspan="1" rowspan="1"><p>Was the sequence of steps logical and efficient?</p>
-</td><td colspan="1" rowspan="1"><p><code>MULTI_TURN_TRAJECTORY_QUALITY</code></p>
-</td><td colspan="1" rowspan="1"><p>AutoRater, adaptive rubric</p>
-</td></tr>
-<tr><td colspan="1" rowspan="1"><p>Did it get there without wasted steps?</p>
-</td><td colspan="1" rowspan="1"><p><code>multi_turn_efficiency</code></p>
-</td><td colspan="1" rowspan="1"><p>Custom code metric</p>
-</td></tr>
-<tr><td colspan="1" rowspan="1"><p>Was it professional and empathetic?</p>
-</td><td colspan="1" rowspan="1"><p><code>tone_check</code></p>
-</td><td colspan="1" rowspan="1"><p>Custom LLM metric</p>
-</td></tr>
-<tr><td colspan="1" rowspan="1"><p>Did it confirm before booking or changing a table?</p>
+<tr><td colspan="1" rowspan="1"><p>The agent confirms before booking or changing a table</p>
 </td><td colspan="1" rowspan="1"><p><code>booking_confirmation_check</code></p>
 </td><td colspan="1" rowspan="1"><p>Custom LLM metric</p>
+</td><td colspan="1" rowspan="1"><p>1.0</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>Replies are professional and empathetic</p>
+</td><td colspan="1" rowspan="1"><p><code>tone_check</code></p>
+</td><td colspan="1" rowspan="1"><p>Custom LLM metric</p>
+</td><td colspan="1" rowspan="1"><p>0.8</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><em>Diagnosis:</em> was the sequence of steps logical?</p>
+</td><td colspan="1" rowspan="1"><p><code>MULTI_TURN_TRAJECTORY_QUALITY</code></p>
+</td><td colspan="1" rowspan="1"><p>AutoRater, adaptive rubric</p>
+</td><td colspan="1" rowspan="1"><p>None</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><em>Diagnosis:</em> did the agent waste steps?</p>
+</td><td colspan="1" rowspan="1"><p><code>multi_turn_efficiency</code></p>
+</td><td colspan="1" rowspan="1"><p>Custom code metric</p>
+</td><td colspan="1" rowspan="1"><p>None</p>
 </td></tr>
 </table>
-<p>The rule of thumb: <strong>assert what&#39;s deterministic in code, judge what needs judgment.</strong></p>
+<p>The two diagnosis metrics have no bar: they help explain a failure, and they don&#39;t decide a release. The rule of thumb for custom metrics: <strong>assert what&#39;s deterministic in code, judge what needs judgment.</strong></p>
 <h2 is-upgraded>The custom metrics</h2>
 <p><code>flywheel/metrics.py</code> already defines the three custom metrics. The efficiency metric is a Python function: it starts at 1.0, subtracts 0.02 for every tool call and 0.10 for every call repeated with identical arguments. The other two are LLM judges, which read the whole conversation (<code>{agent_data}</code>) and return a JSON object with a <code>score</code> and an <code>explanation</code>:</p>
 <pre><code language="language-python" class="language-python">tone_check_metric = types.LLMMetric(
@@ -462,6 +451,18 @@ Return ONLY a JSON object in this format. Don&#39;t use double quotes inside the
 </code></pre>
 <aside class="special"><p><strong>JSON mode keeps judges parseable. </strong><code>response_mime_type: application/json</code> makes the judge return valid JSON even when its explanation quotes the agent. The prompts also ask the judge not to use double quotes inside the explanation.</p>
 </aside>
+<h2 is-upgraded>TODO 1 - Write down what the agent must pass</h2>
+<pre><code language="language-bash" class="language-bash">cloudshell edit flywheel/metrics.py
+</code></pre>
+<p>Find <strong>TODO 1</strong> and replace the placeholder with the bars from the table. The keys are the metric names the scores use:</p>
+<pre><code language="language-python" class="language-python">QUALITY_BARS = {
+    &#34;multi_turn_task_success_v1&#34;: 0.9,
+    &#34;multi_turn_tool_use_quality_v1&#34;: 0.9,
+    &#34;booking_confirmation_check&#34;: 1.0,
+    &#34;tone_check&#34;: 0.8,
+}
+</code></pre>
+<p><code>check_bars</code> in <code>flywheel/reports.py</code> compares a version&#39;s mean scores with these bars after each grading.</p>
 <h2 is-upgraded>TODO 2 - Choose the metrics for grading</h2>
 <p>In the same file, find <strong>TODO 2</strong> and return the custom metrics plus the three multi-turn AutoRaters:</p>
 <pre><code language="language-python" class="language-python">def local_metrics(location):
