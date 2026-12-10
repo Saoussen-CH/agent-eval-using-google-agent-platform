@@ -262,82 +262,8 @@ sed -i &#34;s|BUCKET=gs://your-project-id-agent-flywheel|BUCKET=$BUCKET|&#34; .e
 <tr><td colspan="1" rowspan="1"><p><code>AGENT_RESOURCE_NAME</code></p>
 </td><td colspan="1" rowspan="1"><p>Leave it empty: <code>deploy.py</code> fills it in</p>
 </td></tr>
-</table>
-
-
-      </google-codelab-step>
-    
-      <google-codelab-step label="Explore the Project" duration="3">
-        <p>Each step of the loop is one script, and each script saves its results for the next one:</p>
-<pre><code language="language-text" class="language-text">starter/
-├── restaurant_agent/
-│   └── agent.py            The agent: tools, instructions and versions
-├── flywheel/
-│   ├── config.py           Settings from .env, and the SDK clients
-│   ├── metrics.py          What the agent must pass, and the metrics
-│   ├── reports.py          Saves results and prints them in the terminal
-│   └── cloud.py            Deployment, cloud evaluation runs and online monitors
-├── register_metrics.py     Registers the custom metrics
-├── prepare_data.py         Step 1 · Define eval cases
-├── generate_traces.py      Step 2 · Run inference
-├── grade.py                Step 3 · Compute metrics
-├── analyze_failures.py     Step 4 · Conduct analysis: failure clusters
-├── show_case.py            Step 4 · Conduct analysis: read one eval case
-├── check_switches.py       Step 4 · Conduct analysis: booking call order
-├── compare.py              Compare a version with the baseline
-├── deploy.py               Deploy to Agent Runtime
-├── cloud_evaluate.py       Evaluate the deployed agent
-├── monitor.py              Online monitor for the deployed agent
-├── alert_policy.yaml       Quality alert on the monitor&#39;s scores
-├── optimize.py             Optional: ADK optimize
-└── cleanup.py              Delete the online monitor and the deployed agent
-</code></pre>
-<p>Scripts share their results through two folders: <code>data/</code> holds the frozen eval dataset, and <code>results/</code> holds each version&#39;s traces and scores. You run everything the same way, for example <code>uv run python grade.py --version v1</code>.</p>
-<p>The evaluation steps run on the Agent Platform SDK: <code>generate_conversation_scenarios</code>, <code>run_inference</code>, <code>evaluate</code>, <code>generate_loss_clusters</code>, <code>create_evaluation_metric</code> and <code>create_evaluation_run</code>. Helpers are only added where the SDK alone isn&#39;t enough:</p>
-<table>
-<tr><td colspan="1" rowspan="1"><p>Helper</p>
-</td><td colspan="1" rowspan="1"><p>Where</p>
-</td><td colspan="1" rowspan="1"><p>Why it&#39;s needed</p>
-</td></tr>
-<tr><td colspan="1" rowspan="1"><p><code>register_metrics</code></p>
-</td><td colspan="1" rowspan="1"><p><code>flywheel/metrics.py</code></p>
-</td><td colspan="1" rowspan="1"><p>Online monitors need a title and a score range on every registered metric, and <code>create_evaluation_metric</code> has no parameter for them</p>
-</td></tr>
-<tr><td colspan="1" rowspan="1"><p><code>save_traces</code>, <code>save_result</code></p>
-</td><td colspan="1" rowspan="1"><p><code>flywheel/reports.py</code></p>
-</td><td colspan="1" rowspan="1"><p>Each script is a separate process, so results must be saved for the next one</p>
-</td></tr>
-<tr><td colspan="1" rowspan="1"><p><code>print_case</code>, <code>print_loss_clusters</code></p>
-</td><td colspan="1" rowspan="1"><p><code>flywheel/reports.py</code></p>
-</td><td colspan="1" rowspan="1"><p>The SDK&#39;s <code>.show()</code> reports only display in a notebook, so these print the same data in the terminal</p>
-</td></tr>
-<tr><td colspan="1" rowspan="1"><p><code>scores_table</code>, <code>check_bars</code></p>
-</td><td colspan="1" rowspan="1"><p><code>flywheel/reports.py</code></p>
-</td><td colspan="1" rowspan="1"><p>An evaluation result has no table export. Triage and comparisons need every eval case&#39;s scores side by side</p>
-</td></tr>
-<tr><td colspan="1" rowspan="1"><p><code>drop_empty_events</code></p>
-</td><td colspan="1" rowspan="1"><p><code>flywheel/reports.py</code></p>
-</td><td colspan="1" rowspan="1"><p>ADK writes agent transfers as events without content, and the evaluation service rejects them</p>
-</td></tr>
-<tr><td colspan="1" rowspan="1"><p><code>retry_on_disconnect</code></p>
-</td><td colspan="1" rowspan="1"><p><code>flywheel/cloud.py</code></p>
-</td><td colspan="1" rowspan="1"><p>The SDK&#39;s retries don&#39;t cover a dropped connection (<code>Server disconnected without sending a response</code>), which can happen during a long cloud evaluation</p>
-</td></tr>
-<tr><td colspan="1" rowspan="1"><p><code>wait_for_run</code></p>
-</td><td colspan="1" rowspan="1"><p><code>flywheel/cloud.py</code></p>
-</td><td colspan="1" rowspan="1"><p><code>create_evaluation_run</code> returns immediately, and the SDK has no call that waits for the run</p>
-</td></tr>
-<tr><td colspan="1" rowspan="1"><p><code>run_cloud_evaluation</code></p>
-</td><td colspan="1" rowspan="1"><p><code>flywheel/cloud.py</code></p>
-</td><td colspan="1" rowspan="1"><p>Evaluation runs have no retry setting, so this re-runs only the eval cases that failed. It also passes a <code>parallelism</code> limit, which <code>create_evaluation_run</code> has no parameter for, and creates a labelled experiment for each attempt so the console lists the evaluation on the agent&#39;s pages and shows its results</p>
-</td></tr>
-<tr><td colspan="1" rowspan="1"><p><code>create_online_monitor</code></p>
-</td><td colspan="1" rowspan="1"><p><code>flywheel/cloud.py</code></p>
-</td><td colspan="1" rowspan="1"><p>The SDK has no call for online monitors, so this calls the Agent Platform <code>onlineEvaluators</code> API</p>
-</td></tr>
-<tr><td colspan="1" rowspan="1"><p><code>monitor_scores</code></p>
-</td><td colspan="1" rowspan="1"><p><code>flywheel/cloud.py</code></p>
-</td><td colspan="1" rowspan="1"><p>Online monitors write their scores to Cloud Monitoring as distributions from 0 to 100, so this reads them and compares each metric&#39;s mean with its bar</p>
+<tr><td colspan="1" rowspan="1"><p><code>MONITOR_RESOURCE_NAME</code></p>
+</td><td colspan="1" rowspan="1"><p>Leave it empty: <code>monitor.py</code> fills it in</p>
 </td></tr>
 </table>
 

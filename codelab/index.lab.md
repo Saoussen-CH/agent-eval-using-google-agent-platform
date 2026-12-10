@@ -207,56 +207,7 @@ cloudshell edit .env
 | `EVAL_DATE` | The agent's "today". A fixed date keeps the dates in the frozen eval cases valid on any day you run them |
 | `CLOUD_INFERENCE_PARALLELISM` | Conversations the cloud evaluation runs at once against the deployed agent |
 | `AGENT_RESOURCE_NAME` | Leave it empty: `deploy.py` fills it in |
-
----
-
-## Explore the Project
-
-Duration: 03:00
-
-Each step of the loop is one script, and each script saves its results for the next one:
-
-```text
-starter/
-├── restaurant_agent/
-│   └── agent.py            The agent: tools, instructions and versions
-├── flywheel/
-│   ├── config.py           Settings from .env, and the SDK clients
-│   ├── metrics.py          What the agent must pass, and the metrics
-│   ├── reports.py          Saves results and prints them in the terminal
-│   └── cloud.py            Deployment, cloud evaluation runs and online monitors
-├── register_metrics.py     Registers the custom metrics
-├── prepare_data.py         Step 1 · Define eval cases
-├── generate_traces.py      Step 2 · Run inference
-├── grade.py                Step 3 · Compute metrics
-├── analyze_failures.py     Step 4 · Conduct analysis: failure clusters
-├── show_case.py            Step 4 · Conduct analysis: read one eval case
-├── check_switches.py       Step 4 · Conduct analysis: booking call order
-├── compare.py              Compare a version with the baseline
-├── deploy.py               Deploy to Agent Runtime
-├── cloud_evaluate.py       Evaluate the deployed agent
-├── monitor.py              Online monitor for the deployed agent
-├── alert_policy.yaml       Quality alert on the monitor's scores
-├── optimize.py             Optional: ADK optimize
-└── cleanup.py              Delete the online monitor and the deployed agent
-```
-
-Scripts share their results through two folders: `data/` holds the frozen eval dataset, and `results/` holds each version's traces and scores. You run everything the same way, for example `uv run python grade.py --version v1`.
-
-The evaluation steps run on the Agent Platform SDK: `generate_conversation_scenarios`, `run_inference`, `evaluate`, `generate_loss_clusters`, `create_evaluation_metric` and `create_evaluation_run`. Helpers are only added where the SDK alone isn't enough:
-
-| Helper | Where | Why it's needed |
-|---|---|---|
-| `register_metrics` | `flywheel/metrics.py` | Online monitors need a title and a score range on every registered metric, and `create_evaluation_metric` has no parameter for them |
-| `save_traces`, `save_result` | `flywheel/reports.py` | Each script is a separate process, so results must be saved for the next one |
-| `print_case`, `print_loss_clusters` | `flywheel/reports.py` | The SDK's `.show()` reports only display in a notebook, so these print the same data in the terminal |
-| `scores_table`, `check_bars` | `flywheel/reports.py` | An evaluation result has no table export. Triage and comparisons need every eval case's scores side by side |
-| `drop_empty_events` | `flywheel/reports.py` | ADK writes agent transfers as events without content, and the evaluation service rejects them |
-| `retry_on_disconnect` | `flywheel/cloud.py` | The SDK's retries don't cover a dropped connection (`Server disconnected without sending a response`), which can happen during a long cloud evaluation |
-| `wait_for_run` | `flywheel/cloud.py` | `create_evaluation_run` returns immediately, and the SDK has no call that waits for the run |
-| `run_cloud_evaluation` | `flywheel/cloud.py` | Evaluation runs have no retry setting, so this re-runs only the eval cases that failed. It also passes a `parallelism` limit, which `create_evaluation_run` has no parameter for, and creates a labelled experiment for each attempt so the console lists the evaluation on the agent's pages and shows its results |
-| `create_online_monitor` | `flywheel/cloud.py` | The SDK has no call for online monitors, so this calls the Agent Platform `onlineEvaluators` API |
-| `monitor_scores` | `flywheel/cloud.py` | Online monitors write their scores to Cloud Monitoring as distributions from 0 to 100, so this reads them and compares each metric's mean with its bar |
+| `MONITOR_RESOURCE_NAME` | Leave it empty: `monitor.py` fills it in |
 
 ---
 
