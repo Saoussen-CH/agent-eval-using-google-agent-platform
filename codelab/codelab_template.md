@@ -79,10 +79,10 @@ The Quality Flywheel is a continuous cycle of evaluation, analysis and optimizat
 
 | Step | What happens | In this codelab |
 |---|---|---|
-| **1 · Define eval cases** | Generate multi-turn eval cases with **User Simulation**, or build them from real traces and hand-written cases | `generate_conversation_scenarios`, frozen in Cloud Storage |
-| **2 · Run inference** | Run the agent over the eval cases and capture its **traces** | `run_inference` with the user simulator |
-| **3 · Compute metrics** | Score the traces | Multi-turn AutoRaters + custom metrics from the Metric Registry |
-| **4 · Conduct analysis** | Group the failures into **failure clusters**, then triage them to a root cause | `generate_loss_clusters`, then trace triage |
+| **1 · Define eval cases** | Generate multi-turn eval cases with **User Simulation**, or build them from real traces and hand-written cases | `client.evals.generate_conversation_scenarios`, frozen in Cloud Storage |
+| **2 · Run inference** | Run the agent over the eval cases and capture its **traces** | `client.evals.run_inference` with the user simulator |
+| **3 · Compute metrics** | Score the traces | `client.evals.evaluate` with Multi-turn AutoRaters + custom metrics from the Metric Registry |
+| **4 · Conduct analysis** | Group the failures into **failure clusters**, then triage them to a root cause | `client.evals.generate_loss_clusters`, then trace triage |
 | **5 · Optimize** | Make one targeted fix, then repeat steps 2 to 5 and compare with the baseline | One sentence in an instruction. *(Optional)* ADK optimize proposes one for you |
 
 Each new version of the agent is one more turn, on the same eval dataset. Agent evaluation names three evaluation types, and this codelab uses all three:
@@ -183,6 +183,12 @@ uv sync
 ```
 
 `uv sync` installs the Agent Platform SDK (`google-cloud-aiplatform`), ADK and Agent Runtime support into `.venv`, with the versions in `uv.lock`. It uses about 600 MB of your Cloud Shell disk.
+
+Every evaluation call in this codelab comes from the Agent Platform SDK: it's a method of `client.evals`, where `client` is the SDK client (`Client`, from the SDK's `agentplatform` package) that `flywheel/config.py` creates for your project:
+
+{{def:flywheel/config.py:client}}
+
+A second client, `ae_client`, works in the Agent Runtime region (`us-central1`) for the deployment and the cloud evaluation.
 
 ### Configure the settings
 
@@ -309,7 +315,7 @@ These are the three **multi-turn agent metrics**: they read the whole conversati
 
 ### Register the custom metrics
 
-The **Metric Registry** stores metric definitions, so evaluations and online monitors reuse the same definition. Register the three custom metrics. Each one is registered with a title and a score range from 0 to 1, which online monitors need:
+The **Metric Registry** stores metric definitions, so evaluations and online monitors reuse the same definition. `register_metrics.py` registers the three custom metrics with `client.evals.create_evaluation_metric`. Each one is registered with a title and a score range from 0 to 1, which online monitors need:
 
 ```bash
 uv run python register_metrics.py
@@ -325,7 +331,7 @@ The resource names are saved in `results/registered_metrics.json`, and running t
 
 Duration: 08:00
 
-A new agent has no production traces to test against: the **cold start**. `generate_conversation_scenarios` generates eval cases from the agent's instructions and tools. They are designed from the requirements, and two rules make them useful:
+A new agent has no production traces to test against: the **cold start**. The Agent Platform SDK's **User Simulation** solves it: `client.evals.generate_conversation_scenarios` generates eval cases from the agent's instructions and tools. They are designed from the requirements, and two rules make them useful:
 
 - **Freeze them.** The eval cases are generated once and saved to `data/eval_cases.json`, each with a short title. Every later turn re-runs the same cases, so a score change comes from the agent, not from a different test.
 - **Ground them in what exists.** `environment_data` lists the real restaurants, and the instruction lists the cuisines of each city. Without it, the generator invents requests the agent can't fulfil, and the evaluation blames the agent for them.
@@ -363,7 +369,7 @@ Duration: 25:00
 
 ### Step 2 · Run inference
 
-`run_inference` runs the agent against every eval case, with the user simulator following the conversation plan for up to `max_turn` turns.
+`client.evals.run_inference` runs the agent against every eval case, with the user simulator following the conversation plan for up to `max_turn` turns.
 
 ### TODO 4 - Generate the traces
 
@@ -381,7 +387,7 @@ uv run python generate_traces.py --version v1
 
 ### Step 3 · Compute metrics
 
-`evaluate` grades every trace with the metrics, and `dest` also saves the results to your bucket.
+`client.evals.evaluate` grades every trace with the metrics, and `dest` also saves the results to your bucket.
 
 ### TODO 5 - Grade the traces
 
@@ -405,7 +411,7 @@ The script prints each eval case's scores, then checks the requirements. In our 
 
 Duration: 05:00
 
-`generate_loss_clusters` classifies every failed rubric into a **loss pattern** from Google's taxonomy for that metric and groups the failures into **failure clusters**, ranked by the number of eval cases. It supports task success and tool use quality (one taxonomy each), and runs in the `global` region.
+`client.evals.generate_loss_clusters` classifies every failed rubric into a **loss pattern** from Google's taxonomy for that metric and groups the failures into **failure clusters**, ranked by the number of eval cases. It supports task success and tool use quality (one taxonomy each), and runs in the `global` region.
 
 ### TODO 6 - Generate the failure clusters
 
@@ -729,7 +735,7 @@ The script saves the monitor's resource name in `.env`.
 
 ### TODO 9 - Evaluate the deployed agent
 
-The evaluation run does steps 2 and 3 in the cloud: it generates traces against the deployed agent with its own user simulator, then grades them.
+An **evaluation run** does steps 2 and 3 in the cloud: it generates traces against the deployed agent with its own user simulator, then grades them. `run_cloud_evaluation` creates it with `ae_client.evals.create_evaluation_run`, and re-runs the eval cases that failed (see below).
 
 ```bash
 cloudshell edit cloud_evaluate.py

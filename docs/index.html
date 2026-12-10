@@ -107,19 +107,19 @@
 </td></tr>
 <tr><td colspan="1" rowspan="1"><p><strong>1 · Define eval cases</strong></p>
 </td><td colspan="1" rowspan="1"><p>Generate multi-turn eval cases with <strong>User Simulation</strong>, or build them from real traces and hand-written cases</p>
-</td><td colspan="1" rowspan="1"><p><code>generate_conversation_scenarios</code>, frozen in Cloud Storage</p>
+</td><td colspan="1" rowspan="1"><p><code>client.evals.generate_conversation_scenarios</code>, frozen in Cloud Storage</p>
 </td></tr>
 <tr><td colspan="1" rowspan="1"><p><strong>2 · Run inference</strong></p>
 </td><td colspan="1" rowspan="1"><p>Run the agent over the eval cases and capture its <strong>traces</strong></p>
-</td><td colspan="1" rowspan="1"><p><code>run_inference</code> with the user simulator</p>
+</td><td colspan="1" rowspan="1"><p><code>client.evals.run_inference</code> with the user simulator</p>
 </td></tr>
 <tr><td colspan="1" rowspan="1"><p><strong>3 · Compute metrics</strong></p>
 </td><td colspan="1" rowspan="1"><p>Score the traces</p>
-</td><td colspan="1" rowspan="1"><p>Multi-turn AutoRaters + custom metrics from the Metric Registry</p>
+</td><td colspan="1" rowspan="1"><p><code>client.evals.evaluate</code> with Multi-turn AutoRaters + custom metrics from the Metric Registry</p>
 </td></tr>
 <tr><td colspan="1" rowspan="1"><p><strong>4 · Conduct analysis</strong></p>
 </td><td colspan="1" rowspan="1"><p>Group the failures into <strong>failure clusters</strong>, then triage them to a root cause</p>
-</td><td colspan="1" rowspan="1"><p><code>generate_loss_clusters</code>, then trace triage</p>
+</td><td colspan="1" rowspan="1"><p><code>client.evals.generate_loss_clusters</code>, then trace triage</p>
 </td></tr>
 <tr><td colspan="1" rowspan="1"><p><strong>5 · Optimize</strong></p>
 </td><td colspan="1" rowspan="1"><p>Make one targeted fix, then repeat steps 2 to 5 and compare with the baseline</p>
@@ -229,6 +229,17 @@ source $HOME/.local/bin/env 2&gt;/dev/null
 uv sync
 </code></pre>
 <p><code>uv sync</code> installs the Agent Platform SDK (<code>google-cloud-aiplatform</code>), ADK and Agent Runtime support into <code>.venv</code>, with the versions in <code>uv.lock</code>. It uses about 600 MB of your Cloud Shell disk.</p>
+<p>Every evaluation call in this codelab comes from the Agent Platform SDK: it&#39;s a method of <code>client.evals</code>, where <code>client</code> is the SDK client (<code>Client</code>, from the SDK&#39;s <code>agentplatform</code> package) that <code>flywheel/config.py</code> creates for your project:</p>
+<pre><code language="language-python" class="language-python">client = Client(
+    project=PROJECT_ID,
+    location=LOCATION,
+    http_options={
+        &#34;timeout&#34;: REQUEST_TIMEOUT_MS,
+        &#34;retry_options&#34;: {&#34;attempts&#34;: 3, &#34;initial_delay&#34;: 2, &#34;max_delay&#34;: 60},
+    },
+)
+</code></pre>
+<p>A second client, <code>ae_client</code>, works in the Agent Runtime region (<code>us-central1</code>) for the deployment and the cloud evaluation.</p>
 <h2 is-upgraded>Configure the settings</h2>
 <pre><code language="language-bash" class="language-bash">cp .env.example .env
 sed -i &#34;s|GOOGLE_CLOUD_PROJECT=your-project-id|GOOGLE_CLOUD_PROJECT=$PROJECT_ID|&#34; .env
@@ -415,7 +426,7 @@ Return ONLY a JSON object in this format. Don&#39;t use double quotes inside the
 </code></pre>
 <p>These are the three <strong>multi-turn agent metrics</strong>: they read the whole conversation. The single-turn agent metrics (<code>FINAL_RESPONSE_QUALITY</code>, <code>TOOL_USE_QUALITY</code>, <code>HALLUCINATION</code> and <code>SAFETY</code>) grade one prompt and one response, so they don&#39;t fit conversations where the user changes plans across turns.</p>
 <h2 is-upgraded>Register the custom metrics</h2>
-<p>The <strong>Metric Registry</strong> stores metric definitions, so evaluations and online monitors reuse the same definition. Register the three custom metrics. Each one is registered with a title and a score range from 0 to 1, which online monitors need:</p>
+<p>The <strong>Metric Registry</strong> stores metric definitions, so evaluations and online monitors reuse the same definition. <code>register_metrics.py</code> registers the three custom metrics with <code>client.evals.create_evaluation_metric</code>. Each one is registered with a title and a score range from 0 to 1, which online monitors need:</p>
 <pre><code language="language-bash" class="language-bash">uv run python register_metrics.py
 </code></pre>
 <pre><code language="language-text" class="language-text">Registered multi_turn_efficiency: projects/123456789012/locations/global/evaluationMetrics/1000000000000000000
@@ -429,7 +440,7 @@ Custom metrics are registered.
       </google-codelab-step>
     
       <google-codelab-step label="Step 1 · Define Eval Cases" duration="8">
-        <p>A new agent has no production traces to test against: the <strong>cold start</strong>. <code>generate_conversation_scenarios</code> generates eval cases from the agent&#39;s instructions and tools. They are designed from the requirements, and two rules make them useful:</p>
+        <p>A new agent has no production traces to test against: the <strong>cold start</strong>. The Agent Platform SDK&#39;s <strong>User Simulation</strong> solves it: <code>client.evals.generate_conversation_scenarios</code> generates eval cases from the agent&#39;s instructions and tools. They are designed from the requirements, and two rules make them useful:</p>
 <ul>
 <li><strong>Freeze them.</strong> The eval cases are generated once and saved to <code>data/eval_cases.json</code>, each with a short title. Every later turn re-runs the same cases, so a score change comes from the agent, not from a different test.</li>
 <li><strong>Ground them in what exists. </strong><code>environment_data</code> lists the real restaurants, and the instruction lists the cuisines of each city. Without it, the generator invents requests the agent can&#39;t fulfil, and the evaluation blames the agent for them.</li>
@@ -493,7 +504,7 @@ Custom metrics are registered.
     
       <google-codelab-step label="Turn 1 · Steps 2 and 3: Run Inference and Compute Metrics" duration="25">
         <h2 is-upgraded>Step 2 · Run inference</h2>
-<p><code>run_inference</code> runs the agent against every eval case, with the user simulator following the conversation plan for up to <code>max_turn</code> turns.</p>
+<p><code>client.evals.run_inference</code> runs the agent against every eval case, with the user simulator following the conversation plan for up to <code>max_turn</code> turns.</p>
 <h2 is-upgraded>TODO 4 - Generate the traces</h2>
 <pre><code language="language-bash" class="language-bash">cloudshell edit generate_traces.py
 </code></pre>
@@ -507,7 +518,7 @@ Custom metrics are registered.
 <pre><code language="language-bash" class="language-bash">uv run python generate_traces.py --version v1
 </code></pre>
 <h2 is-upgraded>Step 3 · Compute metrics</h2>
-<p><code>evaluate</code> grades every trace with the metrics, and <code>dest</code> also saves the results to your bucket.</p>
+<p><code>client.evals.evaluate</code> grades every trace with the metrics, and <code>dest</code> also saves the results to your bucket.</p>
 <h2 is-upgraded>TODO 5 - Grade the traces</h2>
 <pre><code language="language-bash" class="language-bash">cloudshell edit grade.py
 </code></pre>
@@ -541,7 +552,7 @@ tone_check                            0.8  0.700      False
       </google-codelab-step>
     
       <google-codelab-step label="Turn 1 · Step 4: Conduct Analysis with Failure Clusters" duration="5">
-        <p><code>generate_loss_clusters</code> classifies every failed rubric into a <strong>loss pattern</strong> from Google&#39;s taxonomy for that metric and groups the failures into <strong>failure clusters</strong>, ranked by the number of eval cases. It supports task success and tool use quality (one taxonomy each), and runs in the <code>global</code> region.</p>
+        <p><code>client.evals.generate_loss_clusters</code> classifies every failed rubric into a <strong>loss pattern</strong> from Google&#39;s taxonomy for that metric and groups the failures into <strong>failure clusters</strong>, ranked by the number of eval cases. It supports task success and tool use quality (one taxonomy each), and runs in the <code>global</code> region.</p>
 <h2 is-upgraded>TODO 6 - Generate the failure clusters</h2>
 <pre><code language="language-bash" class="language-bash">cloudshell edit analyze_failures.py
 </code></pre>
@@ -876,7 +887,7 @@ It grades the agent&#39;s conversations with: multi_turn_task_success_v1, multi_
 <aside class="warning"><p><strong>Who can create monitors:</strong> online evaluation runs as the project-level service agent (P4SA). Anyone who can create an online evaluator can attach it to any agent in the project, so restrict that permission to authorized administrators.</p>
 </aside>
 <h2 is-upgraded>TODO 9 - Evaluate the deployed agent</h2>
-<p>The evaluation run does steps 2 and 3 in the cloud: it generates traces against the deployed agent with its own user simulator, then grades them.</p>
+<p>An <strong>evaluation run</strong> does steps 2 and 3 in the cloud: it generates traces against the deployed agent with its own user simulator, then grades them. <code>run_cloud_evaluation</code> creates it with <code>ae_client.evals.create_evaluation_run</code>, and re-runs the eval cases that failed (see below).</p>
 <pre><code language="language-bash" class="language-bash">cloudshell edit cloud_evaluate.py
 </code></pre>
 <pre><code language="language-python" class="language-python">result = run_cloud_evaluation(
