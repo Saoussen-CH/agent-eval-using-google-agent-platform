@@ -10,5 +10,5 @@ logs/
 agent_config.md
 coauthor_codelab_form_response.md
 
-# claat's export folder: export.sh copies it to docs/, which is the published copy
+# Generated codelab export
 codelab/agent-eval-using-google-agent-platform/
