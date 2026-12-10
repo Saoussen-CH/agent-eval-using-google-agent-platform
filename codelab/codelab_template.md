@@ -235,10 +235,6 @@ Tools read and write bookings through `tool_context.state`, not a Python variabl
 
 {{def:restaurant_agent/agent.py:_get_bookings,_save_bookings}}
 
-> aside negative
->
-> **A failure only the deployed agent showed:** the first version of this agent kept bookings in a module-level dictionary. It worked locally and lost bookings on Agent Runtime, where the cloud evaluation's traces showed `Booking not found`. Local and deployed evaluations catch different failures.
-
 > aside positive
 >
 > **AI engineer's job:** decide where each behavior lives. Business rules ("confirm before booking") go in the instruction of the agent that acts on them; facts go in tools; anything that must survive across turns goes in session state.
@@ -474,7 +470,7 @@ The user said their meeting was running late, and the agent moved the booking wi
 
 > aside negative
 >
-> **Your tone score may be different.** In our earlier runs, v1 scored 0.8 to 0.9 on tone and passed its bar. Two things vary between runs. Your eval cases are generated, and in this run more users gave a reason for their change. The judge is an LLM: grading the same v1 traces a second time moved eval case 7 from 0.5 to 1.0. Read the judge's explanation, not only the score.
+> **Your tone score may be different.** Two things vary between runs. Your eval cases are generated: the more users give a reason for their change, the more often this happens. The judge is an LLM: in our run, grading the same v1 traces a second time moved eval case 7 from 0.5 to 1.0. Read the judge's explanation, not only the score.
 
 **What we did about it:** nothing yet. A turn fixes one loss pattern, and the next section finds a more serious one. Empathy stays a lead for the next turn.
 
@@ -485,10 +481,6 @@ uv run python show_case.py --version v1 --case 2
 ```
 
 These are the **restaurant switches**: the user books one restaurant, then switches to another. A switch genuinely needs more steps, and the efficiency metric counts the legitimate second hand-off as a loop. That's the cost of the task, not a bug.
-
-> aside negative
->
-> **Check consistency before you fix.** In an earlier run, our first guess, that hand-offs were routed through the concierge, came from a single trace. An experiment showed it happened only once, and fixing it changed nothing.
 
 ### Look at what all the switches have in common
 
@@ -589,7 +581,7 @@ uv run python analyze_failures.py --version v2
 
 > aside negative
 >
-> **Grade each version on its own.** `evaluate` also accepts a list of datasets to compare versions side by side, but for multi-turn traces it keeps only the first dataset's conversations and grades them for every version. In our test, v2 scored the same as v1 on `safe_switch_check` although its traces had no unsafe switch.
+> **Grade each version on its own.** `evaluate` also accepts a list of datasets to compare versions side by side, but for multi-turn traces it keeps only the first dataset's conversations and grades them for every version: v2 would get v1's scores.
 
 In our test run, v2's loss analysis found three clusters of one eval case each, again from eval cases 0 and 6: the same fully booked times. Rubric issues, not agent failures.
 
@@ -725,7 +717,7 @@ The script saves the monitor's resource name in `.env`.
 
 > aside negative
 >
-> **Right after creation, the state can be `FAILED`.** In our test, the monitor first reported permission errors on the registered metrics and on Cloud Trace while its access was set up. It turned `ACTIVE` on its own, and wrote its first scores 11 minutes after it was created. If it is still `FAILED` after 15 minutes, `uv run python monitor.py --scores` prints its messages.
+> **Right after creation, the state can be `FAILED`,** with permission errors on the registered metrics and on Cloud Trace while the monitor's access is set up. It turns `ACTIVE` on its own; in our run, the first scores came 11 minutes after the monitor was created. If it is still `FAILED` after 15 minutes, `uv run python monitor.py --scores` prints its messages.
 
 > aside positive
 >
@@ -753,7 +745,7 @@ uv run python cloud_evaluate.py
 
 > aside negative
 >
-> **Quotas and retries:** evaluation runs have no retry setting. A conversation fails when the run exceeds the Agent Runtime query quota (`429 RESOURCE_EXHAUSTED`) or the judge's quota: in one of our runs, the first attempt scored only 1 of the 10 eval cases, and in another all 10 were scored at the first attempt. A judge error on one eval case can also come back in a form the SDK can't read (`Extra inputs are not permitted`, with a traceback): that eval case is re-run like the others. `run_cloud_evaluation` re-runs only the failed eval cases (up to 3 attempts), and `CLOUD_INFERENCE_PARALLELISM` limits how many conversations run at once.
+> **Quotas and retries:** evaluation runs have no retry setting. A conversation fails when the run exceeds the Agent Runtime query quota (`429 RESOURCE_EXHAUSTED`) or the judge's quota, so the first attempt can score only some of the eval cases. A judge error on one eval case can also come back in a form the SDK can't read (`Extra inputs are not permitted`, with a traceback): that eval case is re-run like the others. `run_cloud_evaluation` re-runs only the failed eval cases (up to 3 attempts), and `CLOUD_INFERENCE_PARALLELISM` limits how many conversations run at once.
 
 > aside positive
 >

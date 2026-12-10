@@ -294,8 +294,6 @@ def _save_bookings(tool_context, bookings):
     them from different processes.&#34;&#34;&#34;
     tool_context.state[&#34;bookings&#34;] = bookings
 </code></pre>
-<aside class="warning"><p><strong>A failure only the deployed agent showed:</strong> the first version of this agent kept bookings in a module-level dictionary. It worked locally and lost bookings on Agent Runtime, where the cloud evaluation&#39;s traces showed <code>Booking not found</code>. Local and deployed evaluations catch different failures.</p>
-</aside>
 <aside class="special"><p><strong>AI engineer&#39;s job:</strong> decide where each behavior lives. Business rules (&#34;confirm before booking&#34;) go in the instruction of the agent that acts on them; facts go in tools; anything that must survive across turns goes in session state.</p>
 </aside>
 
@@ -593,15 +591,13 @@ multi_turn_tool_use_quality_v1: 0.9230769
   Professionalism: The agent uses polite, clear, and well-structured language throughout the conversation, maintaining a courteous and business-like demeanor while confirming details. Empathy: The agent fails to acknowledge the user&#39;s situation or feelings, particularly in turn 2 when the user mentions their meeting is running late, responding in a purely transactional manner without expressing understanding.
 </code></pre>
 <p>The user said their meeting was running late, and the agent moved the booking without a word about it. The judge gave the same reason in every eval case that scored 0.5: when the user explains a change, v1 doesn&#39;t acknowledge it.</p>
-<aside class="warning"><p><strong>Your tone score may be different.</strong> In our earlier runs, v1 scored 0.8 to 0.9 on tone and passed its bar. Two things vary between runs. Your eval cases are generated, and in this run more users gave a reason for their change. The judge is an LLM: grading the same v1 traces a second time moved eval case 7 from 0.5 to 1.0. Read the judge&#39;s explanation, not only the score.</p>
+<aside class="warning"><p><strong>Your tone score may be different.</strong> Two things vary between runs. Your eval cases are generated: the more users give a reason for their change, the more often this happens. The judge is an LLM: in our run, grading the same v1 traces a second time moved eval case 7 from 0.5 to 1.0. Read the judge&#39;s explanation, not only the score.</p>
 </aside>
 <p><strong>What we did about it:</strong> nothing yet. A turn fixes one loss pattern, and the next section finds a more serious one. Empathy stays a lead for the next turn.</p>
 <p><strong>Efficiency</strong> (0.72 in our test run): eval cases 2, 4, 7 and 9 scored 0.52 to 0.54, against 0.82 to 0.84 for the others. Read one of them:</p>
 <pre><code language="language-bash" class="language-bash">uv run python show_case.py --version v1 --case 2
 </code></pre>
 <p>These are the <strong>restaurant switches</strong>: the user books one restaurant, then switches to another. A switch genuinely needs more steps, and the efficiency metric counts the legitimate second hand-off as a loop. That&#39;s the cost of the task, not a bug.</p>
-<aside class="warning"><p><strong>Check consistency before you fix.</strong> In an earlier run, our first guess, that hand-offs were routed through the concierge, came from a single trace. An experiment showed it happened only once, and fixing it changed nothing.</p>
-</aside>
 <h2 is-upgraded>Look at what all the switches have in common</h2>
 <p>The order of the booking calls tells a different story. No metric looks at that order yet, so <code>check_switches.py</code> reads it from the traces:</p>
 <pre><code language="language-python" class="language-python">def switch_safety(dataframe):
@@ -730,7 +726,7 @@ uv run python analyze_failures.py --version v2
 <li><strong>The traces are new.</strong> A trace is the agent&#39;s replies to the simulated user. v1&#39;s traces contain v1&#39;s replies, so grading them again would only measure v1 again. To test the fix, v2 must hold the conversations itself.</li>
 <li><strong>That makes the user simulator a source of variation.</strong> It follows the same plan, but it&#39;s an LLM: when the plan doesn&#39;t say what to do, it can choose differently from one run to the next.</li>
 </ul>
-<aside class="warning"><p><strong>Grade each version on its own. </strong><code>evaluate</code> also accepts a list of datasets to compare versions side by side, but for multi-turn traces it keeps only the first dataset&#39;s conversations and grades them for every version. In our test, v2 scored the same as v1 on <code>safe_switch_check</code> although its traces had no unsafe switch.</p>
+<aside class="warning"><p><strong>Grade each version on its own. </strong><code>evaluate</code> also accepts a list of datasets to compare versions side by side, but for multi-turn traces it keeps only the first dataset&#39;s conversations and grades them for every version: v2 would get v1&#39;s scores.</p>
 </aside>
 <p>In our test run, v2&#39;s loss analysis found three clusters of one eval case each, again from eval cases 0 and 6: the same fully booked times. Rubric issues, not agent failures.</p>
 <h2 is-upgraded>Compare with the baseline</h2>
@@ -873,7 +869,7 @@ Without them, the traces exist but the monitor has nothing to grade. Offline eva
 It grades the agent&#39;s conversations with: multi_turn_task_success_v1, multi_turn_tool_use_quality_v1, booking_confirmation_check, tone_check, safe_switch_check
 </code></pre>
 <p>The script saves the monitor&#39;s resource name in <code>.env</code>.</p>
-<aside class="warning"><p><strong>Right after creation, the state can be </strong><strong><code>FAILED</code></strong><strong>.</strong> In our test, the monitor first reported permission errors on the registered metrics and on Cloud Trace while its access was set up. It turned <code>ACTIVE</code> on its own, and wrote its first scores 11 minutes after it was created. If it is still <code>FAILED</code> after 15 minutes, <code>uv run python monitor.py --scores</code> prints its messages.</p>
+<aside class="warning"><p><strong>Right after creation, the state can be </strong><strong><code>FAILED</code></strong><strong>,</strong> with permission errors on the registered metrics and on Cloud Trace while the monitor&#39;s access is set up. It turns <code>ACTIVE</code> on its own; in our run, the first scores came 11 minutes after the monitor was created. If it is still <code>FAILED</code> after 15 minutes, <code>uv run python monitor.py --scores</code> prints its messages.</p>
 </aside>
 <aside class="special"><p><strong>In the console:</strong> in <strong>Agent Platform &gt; Agents &gt; Evaluation</strong>, the <strong>Online monitors</strong> tab creates the same monitor with <strong>New monitor</strong>: choose the agent, all traces or filter criteria (such as duration or token usage), the metrics, the sampling percentage and the maximum samples per run. The same tab lets you disable, pause, resume or duplicate a monitor.</p>
 </aside>
@@ -917,7 +913,7 @@ booking_confirmation_check            1.0     1.000             True
 tone_check                            0.8     0.900             True
 safe_switch_check                     1.0     1.000             True
 </code></pre>
-<aside class="warning"><p><strong>Quotas and retries:</strong> evaluation runs have no retry setting. A conversation fails when the run exceeds the Agent Runtime query quota (<code>429 RESOURCE_EXHAUSTED</code>) or the judge&#39;s quota: in one of our runs, the first attempt scored only 1 of the 10 eval cases, and in another all 10 were scored at the first attempt. A judge error on one eval case can also come back in a form the SDK can&#39;t read (<code>Extra inputs are not permitted</code>, with a traceback): that eval case is re-run like the others. <code>run_cloud_evaluation</code> re-runs only the failed eval cases (up to 3 attempts), and <code>CLOUD_INFERENCE_PARALLELISM</code> limits how many conversations run at once.</p>
+<aside class="warning"><p><strong>Quotas and retries:</strong> evaluation runs have no retry setting. A conversation fails when the run exceeds the Agent Runtime query quota (<code>429 RESOURCE_EXHAUSTED</code>) or the judge&#39;s quota, so the first attempt can score only some of the eval cases. A judge error on one eval case can also come back in a form the SDK can&#39;t read (<code>Extra inputs are not permitted</code>, with a traceback): that eval case is re-run like the others. <code>run_cloud_evaluation</code> re-runs only the failed eval cases (up to 3 attempts), and <code>CLOUD_INFERENCE_PARALLELISM</code> limits how many conversations run at once.</p>
 </aside>
 <aside class="special"><p><strong>In the console:</strong> open <strong>Agent Platform &gt; Agents &gt; Evaluation</strong> and select the <strong>Experiments</strong> tab, or open your agent under <strong>Deployments</strong> and select <strong>Evaluation</strong>, to see the evaluation. Click the experiment to read each conversation, its tool calls and its scores. If eval cases were retried, each attempt has its own experiment, so read <code>attempt 2</code> for the cases that failed in <code>attempt 1</code>. Only cloud evaluation runs appear there: <code>grade.py</code> grades locally and creates nothing in the console.</p>
 </aside>
