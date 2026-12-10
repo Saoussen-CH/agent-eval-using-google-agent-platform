@@ -7,8 +7,8 @@ import json
 import pandas as pd
 from agentplatform import types
 
-from flywheel.config import DATA_DIR, RESULTS_DIR
-from flywheel.metrics import QUALITY_BARS
+from evaluation.config import DATA_DIR, RESULTS_DIR
+from evaluation.metrics import QUALITY_BARS
 
 EVAL_CASES_FILE = DATA_DIR / "eval_cases.json"
 

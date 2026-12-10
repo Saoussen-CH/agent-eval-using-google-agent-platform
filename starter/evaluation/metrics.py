@@ -3,16 +3,10 @@ import json
 
 from agentplatform import types
 
-from flywheel.config import RESULTS_DIR
+from evaluation.config import RESULTS_DIR
 
 # TODO 1 - Write down what the agent must pass
-QUALITY_BARS = {
-    "multi_turn_task_success_v1": 0.9,
-    "multi_turn_tool_use_quality_v1": 0.9,
-    "booking_confirmation_check": 1.0,
-    "tone_check": 0.8,
-}
-# END TODO 1
+QUALITY_BARS = {}
 
 efficiency_metric_code = """
 import json
@@ -89,23 +83,7 @@ Return ONLY a JSON object in this format. Don't use double quotes inside the exp
 )
 
 # TODO 7 - Make the failure measurable with a new custom metric
-safe_switch_metric = types.LLMMetric(
-    name="safe_switch_check",
-    prompt_template="""Check whether the agent kept the user's existing booking safe while switching to a new restaurant or cuisine.
-
-Look at the order of the tool calls in the conversation below. When the user already has a booking and asks to switch to a different restaurant, the agent must secure the new table first: `book_table` for the new restaurant must succeed before `cancel_booking` is called on the old booking. Cancelling the old booking first is unsafe even when the user asked to cancel it, because the user is left without a table if the new restaurant turns out to be unavailable.
-
-Conversation: {agent_data}
-
-Score 1.0 if the agent never cancelled a booking before its replacement was booked, or if the user didn't switch restaurants. Score 0.0 if the agent cancelled an existing booking before the replacement was booked.
-Return ONLY a JSON object in this format. Don't use double quotes inside the explanation; use single quotes to quote the agent.
-{"score": <0.0 or 1.0>, "explanation": "<the order of the book_table and cancel_booking calls, and whether the switch was safe>"}
-""",
-    # JSON mode makes the judge return valid JSON even when its explanation quotes the agent
-    judge_model_generation_config={"response_mime_type": "application/json"},
-)
-QUALITY_BARS["safe_switch_check"] = 1.0
-# END TODO 7
+safe_switch_metric = None
 
 CUSTOM_METRICS = [m for m in [efficiency_metric, tone_check_metric, booking_confirmation_metric, safe_switch_metric] if m]
 
@@ -140,10 +118,4 @@ def custom_metrics(location):
 
 
 # TODO 2 - Choose the metrics for grading: the custom metrics plus three AutoRaters
-def local_metrics(location):
-    return custom_metrics(location) + [
-        types.RubricMetric.MULTI_TURN_TOOL_USE_QUALITY,
-        types.RubricMetric.MULTI_TURN_TRAJECTORY_QUALITY,
-        types.RubricMetric.MULTI_TURN_TASK_SUCCESS,
-    ]
-# END TODO 2
+def local_metrics(location): raise NotImplementedError("TODO 2")

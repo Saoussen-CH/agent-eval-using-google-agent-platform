@@ -6,7 +6,7 @@ import argparse
 
 import pandas as pd
 
-from flywheel.reports import check_bars, load_result, print_table, scores_table
+from evaluation.reports import check_bars, load_result, print_table, scores_table
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--baseline", required=True, choices=["v1", "v2"])

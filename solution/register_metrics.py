@@ -5,8 +5,8 @@ Run: uv run python register_metrics.py          (for local evaluations)
 """
 import argparse
 
-from flywheel.config import AGENT_RUNTIME_LOCATION, LOCATION, ae_client, client
-from flywheel.metrics import register_metrics
+from evaluation.config import AGENT_RUNTIME_LOCATION, LOCATION, ae_client, client
+from evaluation.metrics import register_metrics
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--cloud", action="store_true", help="Register in the Agent Runtime region")

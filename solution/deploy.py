@@ -2,8 +2,8 @@
 
 Run: uv run python deploy.py
 """
-from flywheel.cloud import deploy_adk_agent
-from flywheel.config import save_env
+from evaluation.cloud import deploy_adk_agent
+from evaluation.config import save_env
 from restaurant_agent.agent import build_restaurant_agent
 
 print("Deploying the agent to Agent Runtime. This can take up to 10 minutes.", flush=True)

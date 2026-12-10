@@ -8,8 +8,8 @@ from itertools import zip_longest
 import pandas as pd
 from agentplatform import types
 
-from flywheel.config import DATA_DIR, EVAL_CASE_COUNT, MODEL_NAME, client
-from flywheel.reports import EVAL_CASES_FILE
+from evaluation.config import DATA_DIR, EVAL_CASE_COUNT, MODEL_NAME, client
+from evaluation.reports import EVAL_CASES_FILE
 from restaurant_agent.agent import RESTAURANT_ENVIRONMENT_DATA, build_restaurant_agent, today
 
 BATCH_SIZE = 5

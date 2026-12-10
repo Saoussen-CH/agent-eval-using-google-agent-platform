@@ -15,9 +15,9 @@ from google.adk.optimization.gepa_root_agent_prompt_optimizer import (
 )
 from google.adk.optimization.sampler import Sampler
 
-from flywheel.config import MODEL_NAME, OPTIMIZER_MAX_METRIC_CALLS, client
-from flywheel.metrics import booking_confirmation_metric, efficiency_metric, safe_switch_metric
-from flywheel.reports import drop_empty_events, load_eval_dataset
+from evaluation.config import MODEL_NAME, OPTIMIZER_MAX_METRIC_CALLS, client
+from evaluation.metrics import booking_confirmation_metric, efficiency_metric, safe_switch_metric
+from evaluation.reports import drop_empty_events, load_eval_dataset
 from restaurant_agent.agent import build_restaurant_agent, today
 
 

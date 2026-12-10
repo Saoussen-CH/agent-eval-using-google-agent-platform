@@ -16,7 +16,7 @@ keywords: docType:Codelab, category:Cloud, category:AI
 
 Duration: 05:00
 
-Evaluating an agent once tells you how good it is. Evaluating it **in a loop** is how you make it better. **Agent evaluation** in Google Agent Platform, built on the Gen AI evaluation service, organizes this loop as the **Quality Flywheel**.
+Evaluating an agent once tells you how good it is. Evaluating it **in a loop** is how you make it better. **Agent evaluation** in Google Agent Platform, built on the Gen AI evaluation service, gives you the tools for each step of this loop.
 
 In this codelab you run this loop end to end from Cloud Shell on a **restaurant booking agent** built with the Agent Development Kit (ADK), the way an AI engineer would on a real project: measure the agent, find its most problematic failure, prove the cause, fix one thing, and check that the fix helped without breaking anything else.
 
@@ -69,13 +69,13 @@ Users change their plans: a different time, a different party size, a different 
 
 ---
 
-## The Quality Flywheel
+## The Evaluation Loop
 
 Duration: 05:00
 
-The Quality Flywheel is a continuous cycle of evaluation, analysis and optimization: evaluate the agent, analyze the results to find clusters of failures, and optimize the agent to address them. With the Agent Platform SDK, one turn of the cycle has five steps:
+Google calls this loop the **Quality Flywheel**: a continuous cycle of evaluation, analysis and optimization: evaluate the agent, analyze the results to find clusters of failures, and optimize the agent to address them. With the Agent Platform SDK, one turn of the cycle has five steps:
 
-![The Quality Flywheel: five steps, repeated on the same eval dataset](diagrams/flywheel.png)
+![The evaluation loop: five steps, repeated on the same eval dataset](diagrams/evaluation_loop.png)
 
 | Step | What happens | In this codelab |
 |---|---|---|
@@ -159,7 +159,7 @@ gcloud auth application-default login
 The bucket holds the Agent Runtime staging files and the evaluation results. Agent Runtime needs it in the region it deploys to:
 
 ```bash
-export BUCKET="gs://${PROJECT_ID}-agent-flywheel"
+export BUCKET="gs://${PROJECT_ID}-agent-eval"
 gcloud storage buckets create $BUCKET --location=us-central1
 ```
 
@@ -184,9 +184,9 @@ uv sync
 
 `uv sync` installs the Agent Platform SDK (`google-cloud-aiplatform`), ADK and Agent Runtime support into `.venv`, with the versions in `uv.lock`. It uses about 600 MB of your Cloud Shell disk.
 
-Every evaluation call in this codelab comes from the Agent Platform SDK: it's a method of `client.evals`, where `client` is the SDK client (`Client`, from the SDK's `agentplatform` package) that `flywheel/config.py` creates for your project:
+Every evaluation call in this codelab comes from the evaluation module of the Agent Platform SDK, `client.evals`, which calls the **Gen AI evaluation service**. `client` is the SDK client (`Client`, from the SDK's `agentplatform` package) that `evaluation/config.py` creates for your project:
 
-{{def:flywheel/config.py:client}}
+{{def:evaluation/config.py:client}}
 
 A second client, `ae_client`, works in the Agent Runtime region (`us-central1`) for the deployment and the cloud evaluation.
 
@@ -195,7 +195,7 @@ A second client, `ae_client`, works in the Agent Runtime region (`us-central1`) 
 ```bash
 cp .env.example .env
 sed -i "s|GOOGLE_CLOUD_PROJECT=your-project-id|GOOGLE_CLOUD_PROJECT=$PROJECT_ID|" .env
-sed -i "s|BUCKET=gs://your-project-id-agent-flywheel|BUCKET=$BUCKET|" .env
+sed -i "s|BUCKET=gs://your-project-id-agent-eval|BUCKET=$BUCKET|" .env
 ```
 
 Open the file to review the settings:
@@ -285,9 +285,9 @@ The two diagnosis metrics have no bar: they help explain a failure, and they don
 
 ### The custom metrics
 
-`flywheel/metrics.py` already defines the three custom metrics. The efficiency metric is a Python function: it starts at 1.0, subtracts 0.02 for every tool call and 0.10 for every call repeated with identical arguments. The other two are LLM judges, which read the whole conversation (`{agent_data}`) and return a JSON object with a `score` and an `explanation`:
+`evaluation/metrics.py` already defines the three custom metrics. The efficiency metric is a Python function: it starts at 1.0, subtracts 0.02 for every tool call and 0.10 for every call repeated with identical arguments. The other two are LLM judges, which read the whole conversation (`{agent_data}`) and return a JSON object with a `score` and an `explanation`:
 
-{{def:flywheel/metrics.py:tone_check_metric}}
+{{def:evaluation/metrics.py:tone_check_metric}}
 
 > aside positive
 >
@@ -296,14 +296,14 @@ The two diagnosis metrics have no bar: they help explain a failure, and they don
 ### TODO 1 - Write down what the agent must pass
 
 ```bash
-cloudshell edit flywheel/metrics.py
+cloudshell edit evaluation/metrics.py
 ```
 
 Find **TODO 1** and replace the placeholder with the bars from the table. The keys are the metric names the scores use:
 
 {{todo:1}}
 
-`check_bars` in `flywheel/reports.py` compares a version's mean scores with these bars after each grading.
+`check_bars` in `evaluation/reports.py` compares a version's mean scores with these bars after each grading.
 
 ### TODO 2 - Choose the metrics for grading
 
@@ -331,7 +331,7 @@ The resource names are saved in `results/registered_metrics.json`, and running t
 
 Duration: 08:00
 
-A new agent has no production traces to test against: the **cold start**. The Agent Platform SDK's **User Simulation** solves it: `client.evals.generate_conversation_scenarios` generates eval cases from the agent's instructions and tools. They are designed from the requirements, and two rules make them useful:
+A new agent has no production traces to test against: the **cold start**. **User Simulation** in the Gen AI evaluation service solves it: `client.evals.generate_conversation_scenarios`, from the SDK's evaluation module, generates eval cases from the agent's instructions and tools. They are designed from the requirements, and two rules make them useful:
 
 - **Freeze them.** The eval cases are generated once and saved to `data/eval_cases.json`, each with a short title. Every later turn re-runs the same cases, so a score change comes from the agent, not from a different test.
 - **Ground them in what exists.** `environment_data` lists the real restaurants, and the instruction lists the cuisines of each city. Without it, the generator invents requests the agent can't fulfil, and the evaluation blames the agent for them.
@@ -492,7 +492,7 @@ These are the **restaurant switches**: the user books one restaurant, then switc
 
 The order of the booking calls tells a different story. No metric looks at that order yet, so `check_switches.py` reads it from the traces:
 
-{{def:flywheel/reports.py:switch_safety}}
+{{def:evaluation/reports.py:switch_safety}}
 
 ```bash
 uv run python check_switches.py --version v1
@@ -519,7 +519,7 @@ A failure you can't measure can't be compared across turns. The requirements gro
 ### TODO 7 - Add a custom metric
 
 ```bash
-cloudshell edit flywheel/metrics.py
+cloudshell edit evaluation/metrics.py
 ```
 
 Find **TODO 7**, add the metric and its bar:
@@ -708,7 +708,7 @@ An online monitor needs three things, and the project already provides them:
 
 `monitor.py` creates a monitor that grades the deployed agent with the metrics that have a bar: what the agent had to pass before the release, it must keep passing in production. The SDK has no call for online monitors yet, so `create_online_monitor` calls the `onlineEvaluators` API:
 
-{{def:flywheel/cloud.py:create_online_monitor}}
+{{def:evaluation/cloud.py:create_online_monitor}}
 
 - **Sessions, not traces.** `sessionScope` grades whole conversations: all the traces with the same conversation ID, once no new trace has arrived for 5 minutes. A trace is one turn, and the multi-turn metrics need the whole conversation.
 - **Sampling.** This workshop grades every conversation, up to 10 per run. In production, sample a percentage of the traffic and cap each run, because every graded conversation calls the judges.
@@ -797,7 +797,7 @@ uv run python monitor.py --scores
 
 The monitor writes each run's scores to Cloud Monitoring as a distribution from 0 to 100. `monitor_scores` adds up the runs and compares each metric's mean with its bar:
 
-{{def:flywheel/cloud.py:monitor_scores}}
+{{def:evaluation/cloud.py:monitor_scores}}
 
 Our monitor's scores come from a separate test run of the same scripts, so they don't match the cloud evaluation shown above: the judges graded the conversations again, and they vary. In that run, the monitor graded 6 to 9 conversations per metric, not all 10: read production scores as a sample. Every metric met its bar.
 
@@ -882,7 +882,7 @@ gcloud monitoring policies list --filter='displayName="Restaurant agent: low tas
 Then delete the bucket if you don't need the results. Set `BUCKET` again first if Cloud Shell has restarted:
 
 ```bash
-export BUCKET="gs://$(gcloud config get-value project)-agent-flywheel"
+export BUCKET="gs://$(gcloud config get-value project)-agent-eval"
 gcloud storage rm --recursive $BUCKET
 ```
 

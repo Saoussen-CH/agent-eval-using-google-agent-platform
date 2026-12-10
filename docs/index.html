@@ -48,7 +48,7 @@
       </div>
     </div>
 
-        <p>Evaluating an agent once tells you how good it is. Evaluating it <strong>in a loop</strong> is how you make it better. <strong>Agent evaluation</strong> in Google Agent Platform, built on the Gen AI evaluation service, organizes this loop as the <strong>Quality Flywheel</strong>.</p>
+        <p>Evaluating an agent once tells you how good it is. Evaluating it <strong>in a loop</strong> is how you make it better. <strong>Agent evaluation</strong> in Google Agent Platform, built on the Gen AI evaluation service, gives you the tools for each step of this loop.</p>
 <p>In this codelab you run this loop end to end from Cloud Shell on a <strong>restaurant booking agent</strong> built with the Agent Development Kit (ADK), the way an AI engineer would on a real project: measure the agent, find its most problematic failure, prove the cause, fix one thing, and check that the fix helped without breaking anything else.</p>
 <h2 is-upgraded>What you&#39;ll build</h2>
 <p>A multi-agent restaurant concierge, and the evaluation loop around it:</p>
@@ -97,9 +97,9 @@
 
       </google-codelab-step>
     
-      <google-codelab-step label="The Quality Flywheel" duration="5">
-        <p>The Quality Flywheel is a continuous cycle of evaluation, analysis and optimization: evaluate the agent, analyze the results to find clusters of failures, and optimize the agent to address them. With the Agent Platform SDK, one turn of the cycle has five steps:</p>
-<p class="image-container"><img alt="The Quality Flywheel: five steps, repeated on the same eval dataset" src="img/e9755948fbc134f5.png"></p>
+      <google-codelab-step label="The Evaluation Loop" duration="5">
+        <p>Google calls this loop the <strong>Quality Flywheel</strong>: a continuous cycle of evaluation, analysis and optimization: evaluate the agent, analyze the results to find clusters of failures, and optimize the agent to address them. With the Agent Platform SDK, one turn of the cycle has five steps:</p>
+<p class="image-container"><img alt="The evaluation loop: five steps, repeated on the same eval dataset" src="img/4abc33aeee6847a2.png"></p>
 <table>
 <tr><td colspan="1" rowspan="1"><p>Step</p>
 </td><td colspan="1" rowspan="1"><p>What happens</p>
@@ -214,7 +214,7 @@ echo &#34;Project: $PROJECT_ID&#34;
 </code></pre>
 <h2 is-upgraded>Create a Cloud Storage bucket</h2>
 <p>The bucket holds the Agent Runtime staging files and the evaluation results. Agent Runtime needs it in the region it deploys to:</p>
-<pre><code language="language-bash" class="language-bash">export BUCKET=&#34;gs://${PROJECT_ID}-agent-flywheel&#34;
+<pre><code language="language-bash" class="language-bash">export BUCKET=&#34;gs://${PROJECT_ID}-agent-eval&#34;
 gcloud storage buckets create $BUCKET --location=us-central1
 </code></pre>
 <h2 is-upgraded>Get the starter code</h2>
@@ -229,7 +229,7 @@ source $HOME/.local/bin/env 2&gt;/dev/null
 uv sync
 </code></pre>
 <p><code>uv sync</code> installs the Agent Platform SDK (<code>google-cloud-aiplatform</code>), ADK and Agent Runtime support into <code>.venv</code>, with the versions in <code>uv.lock</code>. It uses about 600 MB of your Cloud Shell disk.</p>
-<p>Every evaluation call in this codelab comes from the Agent Platform SDK: it&#39;s a method of <code>client.evals</code>, where <code>client</code> is the SDK client (<code>Client</code>, from the SDK&#39;s <code>agentplatform</code> package) that <code>flywheel/config.py</code> creates for your project:</p>
+<p>Every evaluation call in this codelab comes from the evaluation module of the Agent Platform SDK, <code>client.evals</code>, which calls the <strong>Gen AI evaluation service</strong>. <code>client</code> is the SDK client (<code>Client</code>, from the SDK&#39;s <code>agentplatform</code> package) that <code>evaluation/config.py</code> creates for your project:</p>
 <pre><code language="language-python" class="language-python">client = Client(
     project=PROJECT_ID,
     location=LOCATION,
@@ -243,7 +243,7 @@ uv sync
 <h2 is-upgraded>Configure the settings</h2>
 <pre><code language="language-bash" class="language-bash">cp .env.example .env
 sed -i &#34;s|GOOGLE_CLOUD_PROJECT=your-project-id|GOOGLE_CLOUD_PROJECT=$PROJECT_ID|&#34; .env
-sed -i &#34;s|BUCKET=gs://your-project-id-agent-flywheel|BUCKET=$BUCKET|&#34; .env
+sed -i &#34;s|BUCKET=gs://your-project-id-agent-eval|BUCKET=$BUCKET|&#34; .env
 </code></pre>
 <p>Open the file to review the settings:</p>
 <pre><code language="language-bash" class="language-bash">cloudshell edit .env
@@ -382,7 +382,7 @@ def _save_bookings(tool_context, bookings):
 </table>
 <p>The two diagnosis metrics have no bar: they help explain a failure, and they don&#39;t decide a release. The rule of thumb for custom metrics: <strong>assert what&#39;s deterministic in code, judge what needs judgment.</strong></p>
 <h2 is-upgraded>The custom metrics</h2>
-<p><code>flywheel/metrics.py</code> already defines the three custom metrics. The efficiency metric is a Python function: it starts at 1.0, subtracts 0.02 for every tool call and 0.10 for every call repeated with identical arguments. The other two are LLM judges, which read the whole conversation (<code>{agent_data}</code>) and return a JSON object with a <code>score</code> and an <code>explanation</code>:</p>
+<p><code>evaluation/metrics.py</code> already defines the three custom metrics. The efficiency metric is a Python function: it starts at 1.0, subtracts 0.02 for every tool call and 0.10 for every call repeated with identical arguments. The other two are LLM judges, which read the whole conversation (<code>{agent_data}</code>) and return a JSON object with a <code>score</code> and an <code>explanation</code>:</p>
 <pre><code language="language-python" class="language-python">tone_check_metric = types.LLMMetric(
     name=&#34;tone_check&#34;,
     prompt_template=&#34;&#34;&#34;Analyze the tone of the agent&#39;s replies in the conversation below, based on these two criteria:
@@ -404,7 +404,7 @@ Return ONLY a JSON object in this format. Don&#39;t use double quotes inside the
 <aside class="special"><p><strong>JSON mode keeps judges parseable. </strong><code>response_mime_type: application/json</code> makes the judge return valid JSON even when its explanation quotes the agent. The prompts also ask the judge not to use double quotes inside the explanation.</p>
 </aside>
 <h2 is-upgraded>TODO 1 - Write down what the agent must pass</h2>
-<pre><code language="language-bash" class="language-bash">cloudshell edit flywheel/metrics.py
+<pre><code language="language-bash" class="language-bash">cloudshell edit evaluation/metrics.py
 </code></pre>
 <p>Find <strong>TODO 1</strong> and replace the placeholder with the bars from the table. The keys are the metric names the scores use:</p>
 <pre><code language="language-python" class="language-python">QUALITY_BARS = {
@@ -414,7 +414,7 @@ Return ONLY a JSON object in this format. Don&#39;t use double quotes inside the
     &#34;tone_check&#34;: 0.8,
 }
 </code></pre>
-<p><code>check_bars</code> in <code>flywheel/reports.py</code> compares a version&#39;s mean scores with these bars after each grading.</p>
+<p><code>check_bars</code> in <code>evaluation/reports.py</code> compares a version&#39;s mean scores with these bars after each grading.</p>
 <h2 is-upgraded>TODO 2 - Choose the metrics for grading</h2>
 <p>In the same file, find <strong>TODO 2</strong> and return the custom metrics plus the three multi-turn AutoRaters:</p>
 <pre><code language="language-python" class="language-python">def local_metrics(location):
@@ -440,7 +440,7 @@ Custom metrics are registered.
       </google-codelab-step>
     
       <google-codelab-step label="Step 1 · Define Eval Cases" duration="8">
-        <p>A new agent has no production traces to test against: the <strong>cold start</strong>. The Agent Platform SDK&#39;s <strong>User Simulation</strong> solves it: <code>client.evals.generate_conversation_scenarios</code> generates eval cases from the agent&#39;s instructions and tools. They are designed from the requirements, and two rules make them useful:</p>
+        <p>A new agent has no production traces to test against: the <strong>cold start</strong>. <strong>User Simulation</strong> in the Gen AI evaluation service solves it: <code>client.evals.generate_conversation_scenarios</code>, from the SDK&#39;s evaluation module, generates eval cases from the agent&#39;s instructions and tools. They are designed from the requirements, and two rules make them useful:</p>
 <ul>
 <li><strong>Freeze them.</strong> The eval cases are generated once and saved to <code>data/eval_cases.json</code>, each with a short title. Every later turn re-runs the same cases, so a score change comes from the agent, not from a different test.</li>
 <li><strong>Ground them in what exists. </strong><code>environment_data</code> lists the real restaurants, and the instruction lists the cuisines of each city. Without it, the generator invents requests the agent can&#39;t fulfil, and the evaluation blames the agent for them.</li>
@@ -657,7 +657,7 @@ Unsafe switches: 4
       <google-codelab-step label="Make the Failure Measurable" duration="5">
         <p>A failure you can&#39;t measure can&#39;t be compared across turns. The requirements grow with it: <strong>a restaurant switch never leaves the user without a booking</strong>, tested by the switch eval cases, with a bar of 1.0. A failure this serious blocks a release however good the other scores are.</p>
 <h2 is-upgraded>TODO 7 - Add a custom metric</h2>
-<pre><code language="language-bash" class="language-bash">cloudshell edit flywheel/metrics.py
+<pre><code language="language-bash" class="language-bash">cloudshell edit evaluation/metrics.py
 </code></pre>
 <p>Find <strong>TODO 7</strong>, add the metric and its bar:</p>
 <pre><code language="language-python" class="language-python">safe_switch_metric = types.LLMMetric(
@@ -1114,7 +1114,7 @@ Deleted projects/123456789012/locations/us-central1/reasoningEngines/12345678901
     | xargs -r -n1 gcloud monitoring policies delete --quiet
 </code></pre>
 <p>Then delete the bucket if you don&#39;t need the results. Set <code>BUCKET</code> again first if Cloud Shell has restarted:</p>
-<pre><code language="language-bash" class="language-bash">export BUCKET=&#34;gs://$(gcloud config get-value project)-agent-flywheel&#34;
+<pre><code language="language-bash" class="language-bash">export BUCKET=&#34;gs://$(gcloud config get-value project)-agent-eval&#34;
 gcloud storage rm --recursive $BUCKET
 </code></pre>
 

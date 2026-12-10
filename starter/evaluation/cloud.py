@@ -12,8 +12,8 @@ from google.adk.apps import App
 from google.auth.transport.requests import AuthorizedSession
 from google.genai import errors
 
-from flywheel.config import AGENT_RUNTIME_LOCATION, BUCKET, EVAL_DATE, LOCATION, MODEL_NAME, PROJECT_ID, ae_client
-from flywheel.metrics import QUALITY_BARS
+from evaluation.config import AGENT_RUNTIME_LOCATION, BUCKET, EVAL_DATE, LOCATION, MODEL_NAME, PROJECT_ID, ae_client
+from evaluation.metrics import QUALITY_BARS
 
 
 def retry_on_disconnect(call, attempts=5, delay_seconds=15):

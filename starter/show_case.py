@@ -4,7 +4,7 @@ Run: uv run python show_case.py --version v1 --case 2
 """
 import argparse
 
-from flywheel.reports import print_case
+from evaluation.reports import print_case
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--version", required=True, choices=["v1", "v2", "cloud"])

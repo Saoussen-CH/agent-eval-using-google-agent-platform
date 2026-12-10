@@ -4,8 +4,8 @@ Run: uv run python cleanup.py
 """
 import os
 
-from flywheel.cloud import delete_online_monitor
-from flywheel.config import ae_client, save_env
+from evaluation.cloud import delete_online_monitor
+from evaluation.config import ae_client, save_env
 
 monitor_name = os.environ.get("MONITOR_RESOURCE_NAME")
 if monitor_name:

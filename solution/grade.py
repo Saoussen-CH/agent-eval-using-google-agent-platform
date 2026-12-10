@@ -4,9 +4,9 @@ Run: uv run python grade.py --version v1
 """
 import argparse
 
-from flywheel.config import BUCKET, LOCATION, client
-from flywheel.metrics import local_metrics
-from flywheel.reports import check_bars, load_traces, print_table, save_result, scores_table
+from evaluation.config import BUCKET, LOCATION, client
+from evaluation.metrics import local_metrics
+from evaluation.reports import check_bars, load_traces, print_table, save_result, scores_table
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--version", required=True, choices=["v1", "v2"])

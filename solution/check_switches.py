@@ -4,7 +4,7 @@ Run: uv run python check_switches.py --version v1
 """
 import argparse
 
-from flywheel.reports import load_traces, print_table, switch_safety
+from evaluation.reports import load_traces, print_table, switch_safety
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--version", required=True, choices=["v1", "v2", "cloud"])

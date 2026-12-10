@@ -5,10 +5,10 @@ Run: uv run python monitor.py           (creates the monitor)
 """
 import argparse
 import os
-from flywheel.cloud import create_online_monitor, get_online_monitor, monitor_scores
-from flywheel.config import AGENT_RUNTIME_LOCATION, PROJECT_ID, save_env
-from flywheel.metrics import QUALITY_BARS, load_registered
-from flywheel.reports import print_table
+from evaluation.cloud import create_online_monitor, get_online_monitor, monitor_scores
+from evaluation.config import AGENT_RUNTIME_LOCATION, PROJECT_ID, save_env
+from evaluation.metrics import QUALITY_BARS, load_registered
+from evaluation.reports import print_table
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--scores", action="store_true", help="Print the monitor's state and scores")

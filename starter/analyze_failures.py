@@ -6,8 +6,8 @@ import argparse
 
 from agentplatform import types
 
-from flywheel.config import client
-from flywheel.reports import load_result, print_loss_clusters
+from evaluation.config import client
+from evaluation.reports import load_result, print_loss_clusters
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--version", required=True, choices=["v1", "v2", "cloud"])

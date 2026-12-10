@@ -4,8 +4,8 @@ Run: uv run python generate_traces.py --version v1
 """
 import argparse
 
-from flywheel.config import MODEL_NAME, client
-from flywheel.reports import drop_empty_events, load_eval_dataset, save_traces
+from evaluation.config import MODEL_NAME, client
+from evaluation.reports import drop_empty_events, load_eval_dataset, save_traces
 from restaurant_agent.agent import build_restaurant_agent
 
 parser = argparse.ArgumentParser()

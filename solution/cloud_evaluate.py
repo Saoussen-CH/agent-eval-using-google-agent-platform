@@ -6,10 +6,10 @@ import os
 
 from agentplatform import types
 
-from flywheel.cloud import run_cloud_evaluation
-from flywheel.config import AGENT_RUNTIME_LOCATION, BUCKET, CLOUD_INFERENCE_PARALLELISM
-from flywheel.metrics import custom_metrics
-from flywheel.reports import check_bars, load_eval_dataset, print_table, save_result, save_traces, scores_table
+from evaluation.cloud import run_cloud_evaluation
+from evaluation.config import AGENT_RUNTIME_LOCATION, BUCKET, CLOUD_INFERENCE_PARALLELISM
+from evaluation.metrics import custom_metrics
+from evaluation.reports import check_bars, load_eval_dataset, print_table, save_result, save_traces, scores_table
 from restaurant_agent.agent import build_restaurant_agent
 
 agent_resource_name = os.environ.get("AGENT_RESOURCE_NAME")

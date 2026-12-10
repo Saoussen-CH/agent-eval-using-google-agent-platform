@@ -1,6 +1,6 @@
 # Agent Evaluation Using Google Agent Platform: Evaluate and Improve a Multi-Agent ADK Agent
 
-Run the **Quality Flywheel** of agent evaluation in Google Agent Platform end to end from Cloud Shell on a multi-agent ADK restaurant booking agent: define what the agent must pass, prepare data, generate traces, grade, analyze failures, optimize and iterate, then ship and monitor.
+Evaluate and improve a multi-agent ADK restaurant booking agent with agent evaluation in Google Agent Platform, end to end from Cloud Shell: define what the agent must pass, define eval cases, run inference, compute metrics, conduct analysis, optimize, then deploy and monitor the agent.
 
 | Path | What it is |
 |---|---|
