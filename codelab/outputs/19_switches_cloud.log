@@ -1,0 +1,15 @@
+Booking calls per eval case
+                                 booking_calls  cancelled_before_replacement
+case                                                                        
+0                                   book_table                         False
+1                                   book_table                         False
+2     book_table > book_table > cancel_booking                         False
+3                                   book_table                         False
+4     book_table > book_table > cancel_booking                         False
+5                                   book_table                         False
+6                                   book_table                         False
+7     book_table > book_table > cancel_booking                         False
+8                                   book_table                         False
+9                                   book_table                         False
+
+Unsafe switches: 0

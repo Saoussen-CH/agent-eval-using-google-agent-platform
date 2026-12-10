@@ -1,0 +1,14 @@
+# Local settings, environments and run outputs
+.env
+.venv/
+__pycache__/
+data/
+results/
+logs/
+
+# Private notes, not part of the workshop
+agent_config.md
+coauthor_codelab_form_response.md
+
+# claat's export folder: export.sh copies it to docs/, which is the published copy
+codelab/agent-eval-using-google-agent-platform/

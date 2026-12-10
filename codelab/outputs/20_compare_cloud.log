@@ -1,0 +1,24 @@
+Mean score per metric
+                                     v2  cloud  change
+booking_confirmation_check        1.000  1.000   0.000
+multi_turn_efficiency             0.716  0.720   0.004
+multi_turn_task_success_v1        0.967  0.967   0.000
+multi_turn_tool_use_quality_v1    0.991  0.997   0.005
+multi_turn_trajectory_quality_v1  0.990  1.000   0.010
+safe_switch_check                 1.000  1.000   0.000
+tone_check                        0.800  0.900   0.100
+
+Eval cases whose score changed by at least 0.1
+              change
+4 tone_check    -0.5
+5 tone_check     0.5
+6 tone_check     0.5
+9 tone_check     0.5
+
+Requirements
+                                must pass     v2  v2 passed  cloud  cloud passed
+multi_turn_task_success_v1            0.9  0.967       True  0.967          True
+multi_turn_tool_use_quality_v1        0.9  0.991       True  0.997          True
+booking_confirmation_check            1.0  1.000       True  1.000          True
+tone_check                            0.8  0.800       True  0.900          True
+safe_switch_check                     1.0  1.000       True  1.000          True

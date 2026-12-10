@@ -1,0 +1,14 @@
+[project]
+name = "agent-eval-using-google-agent-platform"
+version = "0.1.0"
+description = "Evaluate and improve a multi-agent ADK restaurant booking agent with agent evaluation in Google Agent Platform"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "google-cloud-aiplatform[evaluation,adk,agent_engines]==2.11.0",
+    "google-adk==2.13.0",
+    "gepa==0.1.4",
+    "python-dotenv>=1.0.0",
+]
+
+[tool.uv]
+package = false

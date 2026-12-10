@@ -1,0 +1,17 @@
+Scores per eval case
+                                     0     1     2     3     4     5     6     7     8     9
+multi_turn_efficiency             0.84  0.84  0.54  0.84  0.54  0.84  0.82  0.54  0.84  0.52
+tone_check                        1.00  1.00  1.00  1.00  1.00  0.50  0.50  1.00  0.50  0.50
+booking_confirmation_check        1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+safe_switch_check                 1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+multi_turn_tool_use_quality_v1    0.96  1.00  1.00  1.00  1.00  1.00  0.95  1.00  1.00  1.00
+multi_turn_trajectory_quality_v1  1.00  1.00  0.90  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+multi_turn_task_success_v1        0.67  1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+
+Requirements
+                                must pass     v2  v2 passed
+multi_turn_task_success_v1            0.9  0.967       True
+multi_turn_tool_use_quality_v1        0.9  0.991       True
+booking_confirmation_check            1.0  1.000       True
+tone_check                            0.8  0.800       True
+safe_switch_check                     1.0  1.000       True

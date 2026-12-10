@@ -1,0 +1,26 @@
+Mean score per metric
+                                     v1     v2  change
+multi_turn_efficiency             0.716  0.716   0.000
+tone_check                        0.750  0.800   0.050
+booking_confirmation_check        1.000  1.000   0.000
+safe_switch_check                 0.600  1.000   0.400
+multi_turn_tool_use_quality_v1    0.993  0.991  -0.002
+multi_turn_trajectory_quality_v1  0.993  0.990  -0.003
+multi_turn_task_success_v1        0.944  0.967   0.022
+
+Eval cases whose score changed by at least 0.1
+                              change
+6 multi_turn_task_success_v1   0.222
+3 tone_check                   0.500
+2 safe_switch_check            1.000
+4 safe_switch_check            1.000
+7 safe_switch_check            1.000
+9 safe_switch_check            1.000
+
+Requirements
+                                must pass     v1  v1 passed     v2  v2 passed
+multi_turn_task_success_v1            0.9  0.944       True  0.967       True
+multi_turn_tool_use_quality_v1        0.9  0.993       True  0.991       True
+booking_confirmation_check            1.0  1.000       True  1.000       True
+tone_check                            0.8  0.750      False  0.800       True
+safe_switch_check                     1.0  0.600      False  1.000       True

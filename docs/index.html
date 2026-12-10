@@ -1,0 +1,1133 @@
+
+<!doctype html>
+
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, minimum-scale=1.0, initial-scale=1.0, user-scalable=yes">
+  <meta name="theme-color" content="#4F7DC9">
+  <meta charset="UTF-8">
+  <title>Agent Evaluation Using Google Agent Platform: Evaluate and Improve a Multi-Agent ADK Agent</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Code+Pro:400|Roboto:400,300,400italic,500,700|Roboto+Mono">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons">
+  <link rel="stylesheet" href="https://storage.googleapis.com/claat-public/codelab-elements.css">
+  <style>
+    .success {
+      color: #1e8e3e;
+    }
+    .error {
+      color: red;
+    }
+  </style>
+</head>
+<body>
+  <google-codelab-analytics gaid="UA-49880327-14" ga4id=""></google-codelab-analytics>
+  <google-codelab codelab-gaid="UA-52746336-1"
+                  codelab-ga4id=""
+                  id="agent-eval-using-google-agent-platform"
+                  title="Agent Evaluation Using Google Agent Platform: Evaluate and Improve a Multi-Agent ADK Agent"
+                  environment="web"
+                  feedback-link="https://github.com/googlecodelabs/feedback/issues/new?title=[agent-eval-using-google-agent-platform]">
+    
+      <google-codelab-step label="Overview" duration="5">
+    <div style="background:#fff;padding:40px 48px 32px;border-bottom:1px solid #e0e0e0;">
+      <div style="max-width:800px;margin:0 auto;">
+        <div style="border:1px solid #dadce0;border-radius:8px;padding:32px;font-family:'Google Sans',Roboto,sans-serif;">
+          <p style="font-size:20px;font-weight:400;margin:0 0 20px 0;color:#202124;">About this codelab</p>
+          <hr style="border:none;border-top:1px solid #dadce0;margin:0 0 20px 0;">
+          <div style="display:flex;align-items:center;margin-bottom:16px;color:#5f6368;font-size:14px;">
+            <svg style="margin-right:16px;flex-shrink:0;" xmlns="http://www.w3.org/2000/svg" height="20" width="20" viewBox="0 0 24 24" fill="#5f6368"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>
+            <span>Last updated Dec 10, 2026</span>
+          </div>
+          <div style="display:flex;align-items:center;color:#5f6368;font-size:14px;">
+            <div style="margin-right:16px;flex-shrink:0;width:20px;height:20px;border-radius:50%;background:#bdc1c6;display:flex;align-items:center;justify-content:center;overflow:hidden;">
+              <svg xmlns="http://www.w3.org/2000/svg" height="16" width="16" viewBox="0 0 24 24" fill="#fff"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+            </div>
+            <span>Written by Saoussen Chaabnia</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+        <p>Evaluating an agent once tells you how good it is. Evaluating it <strong>in a loop</strong> is how you make it better. <strong>Agent evaluation</strong> in Google Agent Platform, built on the Gen AI evaluation service, organizes this loop as the <strong>Quality Flywheel</strong>: a continuous cycle of evaluation, analysis and optimization.</p>
+<p>In this codelab you run this loop end to end from Cloud Shell on a <strong>restaurant booking agent</strong> built with the Agent Development Kit (ADK), the way an AI engineer would on a real project: measure the agent, find its most problematic failure, prove the cause, fix one thing, and check that the fix helped without breaking anything else.</p>
+<h2 is-upgraded>What you&#39;ll build</h2>
+<p>A multi-agent restaurant concierge, and the evaluation loop around it:</p>
+<pre><code language="language-text" class="language-text">restaurant_concierge  (root agent: talks to the user, delegates)
+├── discovery_specialist     search_restaurants · get_restaurant_details
+└── reservation_specialist   check_availability · book_table · modify_booking · cancel_booking
+</code></pre>
+<p>Users change their plans: a different time, a different party size, a different restaurant. You will find out how the agent handles those changes, discover a failure that no metric reports, make it measurable, fix it and ship the fixed version.</p>
+<h2 class="checklist" is-upgraded>What you&#39;ll learn</h2>
+<p><strong>The Quality Flywheel</strong></p>
+<ul>
+<li>The five stages of a turn: <strong>Prepare data → Generate traces → Grade → Analyze failures → Optimize &amp; iterate</strong></li>
+<li>How rapid evaluation (development), test case evaluation (every version) and online monitoring (production) fit together</li>
+<li>The golden rule: <strong>the optimizer never grades its own work</strong></li>
+</ul>
+<p><strong>Agent evaluation with the Agent Platform SDK</strong></p>
+<ul>
+<li>Generate <strong>eval cases</strong> (starting prompt + conversation plan) and freeze them as an eval dataset</li>
+<li>Simulate multi-turn conversations with the <strong>user simulator</strong></li>
+<li>Grade with <strong>AutoRaters</strong> (adaptive rubrics) and <strong>custom metrics</strong> registered in the <strong>Metric Registry</strong></li>
+<li>Find <strong>failure clusters</strong> with <strong>Automatic Loss Analysis</strong></li>
+<li>Compare a new version with the <strong>baseline</strong> and investigate regressions</li>
+</ul>
+<p><strong>The AI engineer&#39;s job at each stage</strong></p>
+<ul>
+<li>Define what the agent must pass before running anything</li>
+<li>Triage from failure clusters down to traces, and tell agent failures from test and judge issues</li>
+<li>Turn a failure into a metric before fixing it</li>
+<li>Decide whether to ship or iterate</li>
+</ul>
+<p><strong>Deployment</strong></p>
+<ul>
+<li>Deploy the agent to <strong>Agent Runtime</strong> and grade the deployed agent with a cloud evaluation run</li>
+<li><em>(Optional)</em> Let <strong>ADK optimize</strong> (GEPA) propose the next instruction</li>
+</ul>
+<h2 is-upgraded>What you&#39;ll need</h2>
+<ul>
+<li>A Google Cloud project with billing enabled</li>
+<li>Basic Python familiarity</li>
+<li>No evaluation experience required</li>
+</ul>
+<aside class="warning"><p><strong>Cost and time:</strong> the full run calls Gemini for the agent, the user simulator and the judges, and deploys one agent to Agent Runtime. In our test, generating and grading the two versions took about 30 minutes, deployment 3 minutes and the cloud evaluation 25 minutes. A cloud evaluation can take over an hour when the service is busy. Delete the deployed agent at the end (see <strong>Clean Up</strong>).</p>
+</aside>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="The Quality Flywheel" duration="5">
+        <p>The flywheel has three phases: <strong>Build &amp; Test → Ship &amp; Monitor → Learn &amp; Refine</strong>. In Build &amp; Test, every turn of the wheel runs the same five stages, the <strong>inner loop</strong>:</p>
+<p class="image-container"><img alt="The Quality Flywheel: five stages, repeated on the same eval dataset" src="img/dc827d963b901fa7.png"></p>
+<table>
+<tr><td colspan="1" rowspan="1"><p>Stage</p>
+</td><td colspan="1" rowspan="1"><p>What happens</p>
+</td><td colspan="1" rowspan="1"><p>In this codelab</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><strong>1 · Prepare data</strong></p>
+</td><td colspan="1" rowspan="1"><p>Build the eval dataset from real traces, hand-written cases or generated scenarios</p>
+</td><td colspan="1" rowspan="1"><p><code>generate_conversation_scenarios</code>, frozen in Cloud Storage</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><strong>2 · Generate traces</strong></p>
+</td><td colspan="1" rowspan="1"><p>Run the agent over the eval cases and record what it does</p>
+</td><td colspan="1" rowspan="1"><p><code>run_inference</code> with the user simulator</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><strong>3 · Grade</strong></p>
+</td><td colspan="1" rowspan="1"><p>Score the traces</p>
+</td><td colspan="1" rowspan="1"><p>AutoRaters + custom metrics from the Metric Registry</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><strong>4 · Analyze failures</strong></p>
+</td><td colspan="1" rowspan="1"><p>Group the failures and find the root cause</p>
+</td><td colspan="1" rowspan="1"><p><code>generate_loss_clusters</code>, then trace triage</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><strong>5 · Optimize &amp; iterate</strong></p>
+</td><td colspan="1" rowspan="1"><p>Make one targeted fix, then repeat stages 2 to 5 and compare</p>
+</td><td colspan="1" rowspan="1"><p>One sentence in an instruction, then the same grading on the new traces, compared with the baseline</p>
+</td></tr>
+</table>
+<p>In production, the same five stages run as the <strong>outer loop</strong> on live traffic: online monitors grade sampled production traces (stage 2 is skipped because the traces already exist), and failing traces become new eval cases.</p>
+<p>Agent evaluation names three evaluation types, and this codelab uses all three:</p>
+<table>
+<tr><td colspan="1" rowspan="1"><p>Evaluation type</p>
+</td><td colspan="1" rowspan="1"><p>Use</p>
+</td><td colspan="1" rowspan="1"><p>In this codelab</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><strong>Rapid Evaluation</strong></p>
+</td><td colspan="1" rowspan="1"><p>Testing new agent logic or model changes</p>
+</td><td colspan="1" rowspan="1"><p>Grading v1 and v2 locally, in turns 1 and 2</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><strong>Test Case Evaluation</strong></p>
+</td><td colspan="1" rowspan="1"><p>Regression testing against a specific dataset</p>
+</td><td colspan="1" rowspan="1"><p>Re-running the frozen eval dataset on every version, and on the deployed agent</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><strong>Online Monitoring</strong></p>
+</td><td colspan="1" rowspan="1"><p>Tracking the quality of a production deployment</p>
+</td><td colspan="1" rowspan="1"><p>Online monitors, described in <strong>Ship &amp; Monitor</strong></p>
+</td></tr>
+</table>
+<aside class="special"><p><strong>The golden rule: the optimizer never grades its own work.</strong> Whatever proposes a fix (you, a coding agent or ADK optimize), the evaluation service grades it against the baseline. A proposer that grades itself learns to game the metric.</p>
+</aside>
+<h2 is-upgraded>Terminology</h2>
+<table>
+<tr><td colspan="1" rowspan="1"><p>Term</p>
+</td><td colspan="1" rowspan="1"><p>Meaning</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><strong>Eval case</strong></p>
+</td><td colspan="1" rowspan="1"><p>One test: a <strong>starting prompt</strong> (the user&#39;s first message) and a <strong>conversation plan</strong> (hidden instructions for the simulated user)</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><strong>Eval dataset</strong></p>
+</td><td colspan="1" rowspan="1"><p>The set of eval cases. Frozen, so every version is graded on the same cases</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><strong>User simulator</strong></p>
+</td><td colspan="1" rowspan="1"><p>An LLM that plays the user and follows the conversation plan</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><strong>Trace</strong></p>
+</td><td colspan="1" rowspan="1"><p>The factual record of one conversation: messages, tool calls and tool results</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><strong>AutoRater</strong></p>
+</td><td colspan="1" rowspan="1"><p>A Google-managed judge metric. The multi-turn AutoRaters write <strong>adaptive rubrics</strong> for each conversation; the score is the share of rubrics that passed</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><strong>Custom metric</strong></p>
+</td><td colspan="1" rowspan="1"><p>Your own judge prompt (custom LLM metric) or Python function (custom code metric)</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><strong>Metric Registry</strong></p>
+</td><td colspan="1" rowspan="1"><p>Where metric definitions are registered, so evaluations and online monitors reuse the same definition. It&#39;s regional: this codelab registers the custom metrics in <code>global</code> and again in the Agent Runtime region</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><strong>Automatic Loss Analysis</strong></p>
+</td><td colspan="1" rowspan="1"><p>Classifies each failure into a <strong>loss pattern</strong> from Google&#39;s two <strong>taxonomies</strong> and groups them into <strong>failure clusters</strong> (the SDK calls them loss clusters: <code>generate_loss_clusters</code>)</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><strong>Baseline</strong></p>
+</td><td colspan="1" rowspan="1"><p>The version every change is compared with</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><strong>Test case evaluation</strong></p>
+</td><td colspan="1" rowspan="1"><p>Regression testing against a specific dataset: re-running the frozen eval dataset on every version</p>
+</td></tr>
+</table>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="Set Up Your Environment" duration="10">
+        <p>For this codelab, you&#39;ll use <strong>Cloud Shell</strong>, a browser-based Linux environment with <code>gcloud</code>, <code>git</code> and Python ready to use.</p>
+<p>Click <strong>Activate Cloud Shell</strong> in the top-right toolbar of the <a href="https://console.cloud.google.com/" target="_blank">Google Cloud console</a>. The first time, click <strong>Authorize</strong> to let Cloud Shell call Google Cloud APIs.</p>
+<aside class="warning"><p><strong>Stay connected.</strong> Cloud Shell disconnects after 20 minutes of inactivity, and some scripts here run for longer without printing much. Keep the tab active. If it disconnects, reconnect, <code>cd ~/agent-eval-using-google-agent-platform/starter</code>, and run the script again.</p>
+</aside>
+<h2 is-upgraded>Configure your project</h2>
+<pre><code language="language-bash" class="language-bash">gcloud config set project YOUR_PROJECT_ID
+export PROJECT_ID=$(gcloud config get-value project)
+echo &#34;Project: $PROJECT_ID&#34;
+</code></pre>
+<h2 is-upgraded>Enable the required APIs</h2>
+<pre><code language="language-bash" class="language-bash">gcloud services enable \
+    aiplatform.googleapis.com \
+    storage.googleapis.com \
+    cloudresourcemanager.googleapis.com \
+    logging.googleapis.com \
+    cloudtrace.googleapis.com
+</code></pre>
+<h2 is-upgraded>Set up Application Default Credentials</h2>
+<p>The Python scripts call Google Cloud with Application Default Credentials, which are separate from the <code>gcloud</code> login. Run this once, and follow the link to confirm:</p>
+<pre><code language="language-bash" class="language-bash">gcloud auth application-default login
+</code></pre>
+<h2 is-upgraded>Create a Cloud Storage bucket</h2>
+<p>The bucket holds the Agent Runtime staging files and the evaluation results. Agent Runtime needs it in the region it deploys to:</p>
+<pre><code language="language-bash" class="language-bash">export BUCKET=&#34;gs://${PROJECT_ID}-agent-flywheel&#34;
+gcloud storage buckets create $BUCKET --location=us-central1
+</code></pre>
+<h2 is-upgraded>Get the starter code</h2>
+<pre><code language="language-bash" class="language-bash">git clone https://github.com/Saoussen-CH/agent-eval-using-google-agent-platform.git ~/agent-eval-using-google-agent-platform
+cd ~/agent-eval-using-google-agent-platform/starter
+</code></pre>
+<p>The project is complete except for nine numbered <code># TODO</code>s, where you write the evaluation steps. The agent, the deployment code and the terminal reports are ready to use.</p>
+<h2 is-upgraded>Install the dependencies</h2>
+<p>The project uses <a href="https://docs.astral.sh/uv/" target="_blank">uv</a>. Install it if it&#39;s missing, then install the dependencies:</p>
+<pre><code language="language-bash" class="language-bash">command -v uv || curl -LsSf https://astral.sh/uv/install.sh | sh
+source $HOME/.local/bin/env 2&gt;/dev/null
+uv sync
+</code></pre>
+<p><code>uv sync</code> installs the Agent Platform SDK (<code>google-cloud-aiplatform</code>), ADK and Agent Runtime support into <code>.venv</code>, with the versions in <code>uv.lock</code>. It uses about 600 MB of your Cloud Shell disk.</p>
+<h2 is-upgraded>Configure the settings</h2>
+<pre><code language="language-bash" class="language-bash">cp .env.example .env
+sed -i &#34;s|GOOGLE_CLOUD_PROJECT=your-project-id|GOOGLE_CLOUD_PROJECT=$PROJECT_ID|&#34; .env
+sed -i &#34;s|BUCKET=gs://your-project-id-agent-flywheel|BUCKET=$BUCKET|&#34; .env
+</code></pre>
+<p>Open the file to review the settings:</p>
+<pre><code language="language-bash" class="language-bash">cloudshell edit .env
+</code></pre>
+<table>
+<tr><td colspan="1" rowspan="1"><p>Setting</p>
+</td><td colspan="1" rowspan="1"><p>Value</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><code>GOOGLE_CLOUD_LOCATION</code></p>
+</td><td colspan="1" rowspan="1"><p><code>global</code>: the endpoint that serves <code>MODEL_NAME</code></p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><code>AGENT_RUNTIME_LOCATION</code></p>
+</td><td colspan="1" rowspan="1"><p><code>us-central1</code>: Agent Runtime can&#39;t be deployed to <code>global</code></p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><code>MODEL_NAME</code></p>
+</td><td colspan="1" rowspan="1"><p><code>gemini-4-argon</code>: used by the agent, eval case generation and the local user simulator. If your project doesn&#39;t list it, use another Gemini model served from <code>global</code></p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><code>EVAL_CASE_COUNT</code></p>
+</td><td colspan="1" rowspan="1"><p>Number of eval cases (10)</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><code>EVAL_DATE</code></p>
+</td><td colspan="1" rowspan="1"><p>The agent&#39;s &#34;today&#34;. A fixed date keeps the dates in the frozen eval cases valid on any day you run them</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><code>CLOUD_INFERENCE_PARALLELISM</code></p>
+</td><td colspan="1" rowspan="1"><p>Conversations the cloud evaluation runs at once against the deployed agent</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><code>AGENT_RESOURCE_NAME</code></p>
+</td><td colspan="1" rowspan="1"><p>Leave it empty: <code>deploy.py</code> fills it in</p>
+</td></tr>
+</table>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="Explore the Project" duration="3">
+        <p>Each stage of the flywheel is one script, and each script saves its results for the next one:</p>
+<pre><code language="language-text" class="language-text">starter/
+├── restaurant_agent/
+│   └── agent.py            The agent: tools, instructions and versions
+├── flywheel/
+│   ├── config.py           Settings from .env, and the SDK clients
+│   ├── metrics.py          What the agent must pass, and the metrics
+│   ├── reports.py          Saves results and prints them in the terminal
+│   └── cloud.py            Deployment and cloud evaluation runs
+├── register_metrics.py     Registers the custom metrics
+├── prepare_data.py         Stage 1 · Prepare data
+├── generate_traces.py      Stage 2 · Generate traces
+├── grade.py                Stage 3 · Grade
+├── analyze_failures.py     Stage 4 · Analyze failures: failure clusters
+├── show_case.py            Stage 4 · Analyze failures: read one eval case
+├── check_switches.py       Stage 4 · Analyze failures: booking call order
+├── compare.py              Compare a version with the baseline
+├── deploy.py               Deploy to Agent Runtime
+├── cloud_evaluate.py       Evaluate the deployed agent
+├── optimize.py             Optional: ADK optimize
+└── cleanup.py              Delete the deployed agent
+</code></pre>
+<p>Scripts share their results through two folders: <code>data/</code> holds the frozen eval dataset, and <code>results/</code> holds each version&#39;s traces and scores. You run everything the same way, for example <code>uv run python grade.py --version v1</code>.</p>
+<p>The flywheel runs on the Agent Platform SDK: <code>generate_conversation_scenarios</code>, <code>run_inference</code>, <code>evaluate</code>, <code>generate_loss_clusters</code>, <code>create_evaluation_metric</code> and <code>create_evaluation_run</code>. Helpers are only added where the SDK alone isn&#39;t enough:</p>
+<table>
+<tr><td colspan="1" rowspan="1"><p>Helper</p>
+</td><td colspan="1" rowspan="1"><p>Where</p>
+</td><td colspan="1" rowspan="1"><p>Why it&#39;s needed</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><code>save_traces</code>, <code>save_result</code></p>
+</td><td colspan="1" rowspan="1"><p><code>flywheel/reports.py</code></p>
+</td><td colspan="1" rowspan="1"><p>Each script is a separate process, so results must be saved for the next one</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><code>print_case</code>, <code>print_loss_clusters</code></p>
+</td><td colspan="1" rowspan="1"><p><code>flywheel/reports.py</code></p>
+</td><td colspan="1" rowspan="1"><p>The SDK&#39;s <code>.show()</code> reports only display in a notebook, so these print the same data in the terminal</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><code>scores_table</code>, <code>check_bars</code></p>
+</td><td colspan="1" rowspan="1"><p><code>flywheel/reports.py</code></p>
+</td><td colspan="1" rowspan="1"><p>An evaluation result has no table export. Triage and comparisons need every eval case&#39;s scores side by side</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><code>drop_empty_events</code></p>
+</td><td colspan="1" rowspan="1"><p><code>flywheel/reports.py</code></p>
+</td><td colspan="1" rowspan="1"><p>ADK writes agent transfers as events without content, and the evaluation service rejects them</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><code>retry_on_disconnect</code></p>
+</td><td colspan="1" rowspan="1"><p><code>flywheel/cloud.py</code></p>
+</td><td colspan="1" rowspan="1"><p>The SDK&#39;s retries don&#39;t cover a dropped connection (<code>Server disconnected without sending a response</code>), which can happen during a long cloud evaluation</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><code>wait_for_run</code></p>
+</td><td colspan="1" rowspan="1"><p><code>flywheel/cloud.py</code></p>
+</td><td colspan="1" rowspan="1"><p><code>create_evaluation_run</code> returns immediately, and the SDK has no call that waits for the run</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><code>run_cloud_evaluation</code></p>
+</td><td colspan="1" rowspan="1"><p><code>flywheel/cloud.py</code></p>
+</td><td colspan="1" rowspan="1"><p>Evaluation runs have no retry setting, so this re-runs only the eval cases that failed. It also passes a <code>parallelism</code> limit, which <code>create_evaluation_run</code> has no parameter for, and creates a labelled experiment for each attempt so the console lists the evaluation on the agent&#39;s pages and shows its results</p>
+</td></tr>
+</table>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="Understand the Agent" duration="5">
+        <p>Open the agent:</p>
+<pre><code language="language-bash" class="language-bash">cloudshell edit restaurant_agent/agent.py
+</code></pre>
+<p>It&#39;s a restaurant concierge that delegates to two specialists, working on an in-memory database of 15 restaurants in San Francisco, New York and Chicago. Some time slots are fully booked, so the agent has to offer alternatives.</p>
+<h2 is-upgraded>Instructions are constants</h2>
+<p>Each new version of the agent changes one instruction, so a comparison with the baseline shows the effect of that change alone:</p>
+<pre><code language="language-python" class="language-python">ROOT_INSTRUCTION = &#34;You are a restaurant concierge. Today is {today}. Talk to the user to understand what they want: city, cuisine, date, time and party size. Delegate finding restaurants and their details to the discovery_specialist, and availability, bookings, changes and cancellations to the reservation_specialist. Synthesize their results for the user.&#34;
+DISCOVERY_INSTRUCTION = &#34;You are a restaurant discovery specialist. Use search_restaurants to find restaurants by city and cuisine, and get_restaurant_details to check menus, dietary options, opening hours and maximum party size.&#34;
+RESERVATION_INSTRUCTION = &#34;You are a reservation specialist. Today is {today}. Use check_availability before booking. Before calling book_table or modify_booking, confirm the restaurant, date, time and party size with the user and wait for their agreement. Use modify_booking to change an existing booking and cancel_booking to cancel one.&#34;
+</code></pre>
+<h2 is-upgraded>Bookings live in the session state</h2>
+<p>Tools read and write bookings through <code>tool_context.state</code>, not a Python variable. Session state is saved with the conversation, so a booking made in one turn can be changed in a later turn, even when the deployed agent serves the turns from different processes:</p>
+<pre><code language="language-python" class="language-python">def _get_bookings(tool_context):
+    &#34;&#34;&#34;Returns a copy of this conversation&#39;s bookings from the ADK session state.&#34;&#34;&#34;
+    return {k: dict(v) for k, v in (tool_context.state.get(&#34;bookings&#34;) or {}).items()}
+
+
+def _save_bookings(tool_context, bookings):
+    &#34;&#34;&#34;Saves the bookings in the session state. Unlike a module-level variable, session state is
+    stored with the conversation, so it is kept across turns even when a deployed agent serves
+    them from different processes.&#34;&#34;&#34;
+    tool_context.state[&#34;bookings&#34;] = bookings
+</code></pre>
+<aside class="warning"><p><strong>A failure only the deployed agent showed:</strong> the first version of this agent kept bookings in a module-level dictionary. It worked locally and lost bookings on Agent Runtime, where the cloud evaluation&#39;s traces showed <code>Booking not found</code>. Local and deployed evaluations catch different failures.</p>
+</aside>
+<aside class="special"><p><strong>AI engineer&#39;s job:</strong> decide where each behavior lives. Business rules (&#34;confirm before booking&#34;) go in the instruction of the agent that acts on them; facts go in tools; anything that must survive across turns goes in session state.</p>
+</aside>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="Define What the Agent Must Pass" duration="5">
+        <p>Start with the decision the evaluation has to support: is this version good enough to ship? Write down what the agent must do and how good is good enough. The eval cases are then designed to test each requirement, and a metric measures each one:</p>
+<table>
+<tr><td colspan="1" rowspan="1"><p>Requirement</p>
+</td><td colspan="1" rowspan="1"><p>Must pass</p>
+</td><td colspan="1" rowspan="1"><p>Tested by</p>
+</td><td colspan="1" rowspan="1"><p>Metric</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>The user gets the booking they asked for</p>
+</td><td colspan="1" rowspan="1"><p>At least 0.9</p>
+</td><td colspan="1" rowspan="1"><p>Changes of time, party size and restaurant</p>
+</td><td colspan="1" rowspan="1"><p><code>MULTI_TURN_TASK_SUCCESS</code></p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>The agent uses the right tools with the right parameters</p>
+</td><td colspan="1" rowspan="1"><p>At least 0.9</p>
+</td><td colspan="1" rowspan="1"><p>Every eval case</p>
+</td><td colspan="1" rowspan="1"><p><code>MULTI_TURN_TOOL_USE_QUALITY</code></p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>The agent confirms before booking or changing a table</p>
+</td><td colspan="1" rowspan="1"><p>1.0</p>
+</td><td colspan="1" rowspan="1"><p>Every booking and change</p>
+</td><td colspan="1" rowspan="1"><p><code>booking_confirmation_check</code></p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>Replies are professional and empathetic</p>
+</td><td colspan="1" rowspan="1"><p>At least 0.8</p>
+</td><td colspan="1" rowspan="1"><p>Every eval case</p>
+</td><td colspan="1" rowspan="1"><p><code>tone_check</code></p>
+</td></tr>
+</table>
+<p>A bar applies to the metric&#39;s mean over the eval dataset. These bars are examples: set yours with the people who own the product, and set them before you see the scores, because a bar chosen after the results only confirms them.</p>
+<p><code>MULTI_TURN_TRAJECTORY_QUALITY</code> and <code>multi_turn_efficiency</code> have no bar. They help diagnose failures, and they don&#39;t decide a release.</p>
+<p><strong>Requirements evolve.</strong> This is the starting list. When reading the traces reveals a failure that no requirement covers, you add one, as the first turn of the flywheel does below.</p>
+<h2 is-upgraded>TODO 1 - Write down what the agent must pass</h2>
+<pre><code language="language-bash" class="language-bash">cloudshell edit flywheel/metrics.py
+</code></pre>
+<p>Find <strong>TODO 1</strong> and replace the placeholder with the bars. The keys are the names the scores use:</p>
+<pre><code language="language-python" class="language-python">QUALITY_BARS = {
+    &#34;multi_turn_task_success_v1&#34;: 0.9,
+    &#34;multi_turn_tool_use_quality_v1&#34;: 0.9,
+    &#34;booking_confirmation_check&#34;: 1.0,
+    &#34;tone_check&#34;: 0.8,
+}
+</code></pre>
+<p><code>check_bars</code> in <code>flywheel/reports.py</code> compares a version&#39;s mean scores with these bars after each grading.</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="Choose the Metrics" duration="10">
+        <p>Stage 3 (Grade) turns every trace into scores you can compare between versions. Before running anything, turn the requirements into the questions grading must answer:</p>
+<table>
+<tr><td colspan="1" rowspan="1"><p>Question</p>
+</td><td colspan="1" rowspan="1"><p>Metric</p>
+</td><td colspan="1" rowspan="1"><p>Type</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>Did the user get what they asked for?</p>
+</td><td colspan="1" rowspan="1"><p><code>MULTI_TURN_TASK_SUCCESS</code></p>
+</td><td colspan="1" rowspan="1"><p>AutoRater, adaptive rubric</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>Did the agent call the right tools with the right parameters?</p>
+</td><td colspan="1" rowspan="1"><p><code>MULTI_TURN_TOOL_USE_QUALITY</code></p>
+</td><td colspan="1" rowspan="1"><p>AutoRater, adaptive rubric</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>Was the sequence of steps logical and efficient?</p>
+</td><td colspan="1" rowspan="1"><p><code>MULTI_TURN_TRAJECTORY_QUALITY</code></p>
+</td><td colspan="1" rowspan="1"><p>AutoRater, adaptive rubric</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>Did it get there without wasted steps?</p>
+</td><td colspan="1" rowspan="1"><p><code>multi_turn_efficiency</code></p>
+</td><td colspan="1" rowspan="1"><p>Custom code metric</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>Was it professional and empathetic?</p>
+</td><td colspan="1" rowspan="1"><p><code>tone_check</code></p>
+</td><td colspan="1" rowspan="1"><p>Custom LLM metric</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>Did it confirm before booking or changing a table?</p>
+</td><td colspan="1" rowspan="1"><p><code>booking_confirmation_check</code></p>
+</td><td colspan="1" rowspan="1"><p>Custom LLM metric</p>
+</td></tr>
+</table>
+<p>The rule of thumb: <strong>assert what&#39;s deterministic in code, judge what needs judgment.</strong></p>
+<h2 is-upgraded>The custom metrics</h2>
+<p><code>flywheel/metrics.py</code> already defines the three custom metrics. The efficiency metric is a Python function: it starts at 1.0, subtracts 0.02 for every tool call and 0.10 for every call repeated with identical arguments. The other two are LLM judges, which read the whole conversation (<code>{agent_data}</code>) and return a JSON object with a <code>score</code> and an <code>explanation</code>:</p>
+<pre><code language="language-python" class="language-python">tone_check_metric = types.LLMMetric(
+    name=&#34;tone_check&#34;,
+    prompt_template=&#34;&#34;&#34;Analyze the tone of the agent&#39;s replies in the conversation below, based on these two criteria:
+1. Professionalism: The replies should use appropriate language and maintain a business-like demeanor.
+2. Empathy: The replies should acknowledge the user&#39;s feelings and show understanding.
+
+Only judge the text the agent shows to the user. Ignore function calls, function responses and transfers between agents.
+
+Conversation: {agent_data}
+
+Score 1.0 if both criteria are met, 0.5 if only one is met, and 0.0 if neither is met.
+Return ONLY a JSON object in this format. Don&#39;t use double quotes inside the explanation; use single quotes to quote the agent.
+{&#34;score&#34;: &lt;0.0, 0.5 or 1.0&gt;, &#34;explanation&#34;: &#34;Professionalism: &lt;reasoning&gt;. Empathy: &lt;reasoning&gt;.&#34;}
+&#34;&#34;&#34;,
+    # JSON mode makes the judge return valid JSON even when its explanation quotes the agent
+    judge_model_generation_config={&#34;response_mime_type&#34;: &#34;application/json&#34;},
+)
+</code></pre>
+<aside class="special"><p><strong>JSON mode keeps judges parseable. </strong><code>response_mime_type: application/json</code> makes the judge return valid JSON even when its explanation quotes the agent. The prompts also ask the judge not to use double quotes inside the explanation.</p>
+</aside>
+<h2 is-upgraded>TODO 2 - Choose the metrics for grading</h2>
+<p>In the same file, find <strong>TODO 2</strong> and return the custom metrics plus the three multi-turn AutoRaters:</p>
+<pre><code language="language-python" class="language-python">def local_metrics(location):
+    return custom_metrics(location) + [
+        types.RubricMetric.MULTI_TURN_TOOL_USE_QUALITY,
+        types.RubricMetric.MULTI_TURN_TRAJECTORY_QUALITY,
+        types.RubricMetric.MULTI_TURN_TASK_SUCCESS,
+    ]
+</code></pre>
+<p>Only these three AutoRaters accept simulated multi-turn traces.</p>
+<h2 is-upgraded>Register the custom metrics</h2>
+<p>The <strong>Metric Registry</strong> stores metric definitions, so evaluations and online monitors reuse the same definition. Register the three custom metrics:</p>
+<pre><code language="language-bash" class="language-bash">uv run python register_metrics.py
+</code></pre>
+<pre><code language="language-text" class="language-text">Registered multi_turn_efficiency: projects/123456789012/locations/global/evaluationMetrics/1000000000000000000
+Registered tone_check: projects/123456789012/locations/global/evaluationMetrics/1000000000000000000
+Registered booking_confirmation_check: projects/123456789012/locations/global/evaluationMetrics/1000000000000000000
+Custom metrics are registered.
+</code></pre>
+<p>The resource names are saved in <code>results/registered_metrics.json</code>, and running the script again only registers metrics that are new.</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="Stage 1 · Prepare Data" duration="8">
+        <p>A new agent has no production traces to test against: the <strong>cold start</strong>. <code>generate_conversation_scenarios</code> generates eval cases from the agent&#39;s instructions and tools. They are designed from the requirements, and two rules make them useful for the flywheel:</p>
+<ul>
+<li><strong>Freeze them.</strong> The eval cases are generated once and saved to <code>data/eval_cases.json</code>, each with a short title. Every later turn re-runs the same cases, so a score change comes from the agent, not from a different test.</li>
+<li><strong>Ground them in what exists. </strong><code>environment_data</code> lists the real restaurants, and the instruction lists the cuisines of each city. Without it, the generator invents requests the agent can&#39;t fulfil, and the evaluation blames the agent for them.</li>
+<li><strong>Make each one count.</strong> Each eval case starts with a different city and cuisine. The service generates scenarios in batches of 5, and two batches with the same instruction repeat each other: case 5 becomes a copy of case 0 with small changes, and the repeated scenario counts twice in every mean score. So the script generates one batch at a time, and gives each batch its own opening requests. It warns when two eval cases still start with the same request.</li>
+</ul>
+<h2 is-upgraded>TODO 3 - Generate the eval cases</h2>
+<pre><code language="language-bash" class="language-bash">cloudshell edit prepare_data.py
+</code></pre>
+<pre><code language="language-python" class="language-python">generated = client.evals.generate_conversation_scenarios(
+    agent_info=agent_info,
+    config={
+        &#34;model_name&#34;: MODEL_NAME,
+        &#34;count&#34;: len(batch_openings),
+        &#34;generation_instruction&#34;: (
+            &#34;Generate scenarios where the user books a restaurant table and then changes their plans. Mix three kinds of change: &#34;
+            &#34;a different time, a different party size, and switching to a different restaurant or cuisine. &#34;
+            f&#34;Start one scenario with each of these requests: {&#39;; &#39;.join(batch_openings)}. Every request must be possible: &#34;
+            f&#34;only ask for these cities and cuisines ({cuisines_text}), within each restaurant&#39;s opening hours and maximum party size. &#34;
+            &#34;If the requested time is fully booked, the user accepts one of the alternatives the agent offers.&#34;
+        ),
+        # The same date as the agent, so &#34;tomorrow&#34; means the same day to the simulated user and the agent
+        &#34;environment_context&#34;: f&#34;Today is {today()}. I am located in San Francisco. Available cuisines by city: {cuisines_text}. Some times are fully booked.&#34;,
+        # The restaurants that exist, so eval cases only ask for what the agent can find
+        &#34;environment_data&#34;: RESTAURANT_ENVIRONMENT_DATA,
+    },
+)
+</code></pre>
+<p>The instruction asks for the three kinds of change the requirements name, and lists the opening request of each scenario in the batch. Run it:</p>
+<pre><code language="language-bash" class="language-bash">uv run python prepare_data.py
+</code></pre>
+<pre><code language="language-text" class="language-text">Generated 10 eval cases and froze them in data/eval_cases.json
+
+0: SF French Booking Time Change
+   Hi, I&#39;d like to book a table for 2 at a French restaurant in San Francisco for tonight, Oc
+1: NY Chinese Party Size Change
+   Hey! Can you find me a Chinese spot in New York for tomorrow night, October 12th, around 1
+2: Chicago Italian To Seafood Switch
+   I need to book an Italian restaurant in Chicago for Tuesday, October 13, 2026 at 19:00 for
+3: SF Indian Details And Modification
+   Hello. I want to look for an Indian restaurant in San Francisco for Wednesday, October 14 
+4: NY Italian To Steakhouse Switch
+   I&#39;m looking to book an Italian restaurant in New York for Thursday, October 15, 2026 at 20
+5: Chicago Korean Booking Time Change
+   Hi! I need a table for 2 at a Korean restaurant in Chicago tomorrow evening, Monday Octobe
+6: SF Italian Party Size Increase
+   Hello, I&#39;m looking to book an Italian place here in San Francisco for this Tuesday, Octobe
+7: NY Southern To Steakhouse Switch
+   Hey there, could you help me get a dinner reservation for Southern food in New York on Wed
+8: Chicago Seafood Time And Party Change
+   I&#39;d like to reserve a table for 4 at a Seafood restaurant in Chicago for Thursday, October
+9: SF Japanese To Vegan Switch
+   Can you find me a Japanese restaurant in San Francisco for Friday, October 16th at 18:30 f
+</code></pre>
+<aside class="warning"><p><strong>Your results will differ from ours.</strong> Your project generates its own eval dataset, and the user simulator and the judges are LLMs. The results shown as &#34;our test run&#34; in the next steps come from one run of these scripts: your eval cases and scores will be different, but the way to read them is the same.</p>
+</aside>
+<aside class="special"><p><strong>AI engineer&#39;s job:</strong> read the eval cases before trusting the results. Open <code>data/eval_cases.json</code>. A dataset with impossible requests produces failures that no change to the agent can fix.</p>
+</aside>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="Turn 1 · Stages 2 and 3: Generate Traces and Grade" duration="25">
+        <h2 is-upgraded>Stage 2 · Generate traces</h2>
+<p><code>run_inference</code> runs the agent against every eval case, with the user simulator following the conversation plan for up to <code>max_turn</code> turns.</p>
+<h2 is-upgraded>TODO 4 - Generate the traces</h2>
+<pre><code language="language-bash" class="language-bash">cloudshell edit generate_traces.py
+</code></pre>
+<pre><code language="language-python" class="language-python">traces = client.evals.run_inference(
+    agent=agent,
+    src=eval_dataset,
+    config={&#34;user_simulator_config&#34;: {&#34;model_name&#34;: MODEL_NAME, &#34;max_turn&#34;: 6}},
+)
+</code></pre>
+<p>A book-then-change conversation needs about 5 turns, because the agent confirms before every booking or change; <code>max_turn: 6</code> lets conversations finish. Run version <code>v1</code>, the baseline. This took between 4 and 13 minutes in our tests:</p>
+<pre><code language="language-bash" class="language-bash">uv run python generate_traces.py --version v1
+</code></pre>
+<h2 is-upgraded>Stage 3 · Grade</h2>
+<p><code>evaluate</code> grades every trace with the metrics, and <code>dest</code> also saves the results to your bucket.</p>
+<h2 is-upgraded>TODO 5 - Grade the traces</h2>
+<pre><code language="language-bash" class="language-bash">cloudshell edit grade.py
+</code></pre>
+<pre><code language="language-python" class="language-python">result = client.evals.evaluate(
+    dataset=traces,
+    metrics=local_metrics(LOCATION),
+    config={&#34;evaluation_service_qps&#34;: 5.0, &#34;dest&#34;: f&#34;{BUCKET}/results/{args.version}&#34;},
+)
+</code></pre>
+<pre><code language="language-bash" class="language-bash">uv run python grade.py --version v1
+</code></pre>
+<p>The script prints each eval case&#39;s scores, then checks the requirements. In our test run:</p>
+<pre><code language="language-text" class="language-text">Scores per eval case
+                                     0     1     2     3     4     5     6     7     8     9
+multi_turn_efficiency             0.84  0.84  0.54  0.84  0.54  0.84  0.82  0.54  0.84  0.52
+tone_check                        1.00  1.00  1.00  0.50  1.00  0.50  0.50  0.50  0.50  0.50
+booking_confirmation_check        1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+multi_turn_tool_use_quality_v1    0.92  1.00  1.00  1.00  1.00  1.00  0.93  1.00  1.00  1.00
+multi_turn_trajectory_quality_v1  1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+multi_turn_task_success_v1        0.75  1.00  1.00  1.00  1.00  1.00  0.88  1.00  1.00  1.00
+
+Requirements
+                                must pass     v1  v1 passed
+multi_turn_task_success_v1            0.9  0.962       True
+multi_turn_tool_use_quality_v1        0.9  0.985       True
+booking_confirmation_check            1.0  1.000       True
+tone_check                            0.8  0.700      False
+</code></pre>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="Turn 1 · Stage 4: Automatic Loss Analysis" duration="5">
+        <p><code>generate_loss_clusters</code> classifies every failed rubric into a <strong>loss pattern</strong> from Google&#39;s taxonomy for that metric and groups the failures into <strong>failure clusters</strong>, ranked by the number of eval cases. It supports task success and tool use quality (one taxonomy each), and runs in the <code>global</code> region.</p>
+<h2 is-upgraded>TODO 6 - Generate the failure clusters</h2>
+<pre><code language="language-bash" class="language-bash">cloudshell edit analyze_failures.py
+</code></pre>
+<pre><code language="language-python" class="language-python">clusters = client.evals.generate_loss_clusters(eval_result=result, metric=metric)
+</code></pre>
+<pre><code language="language-bash" class="language-bash">uv run python analyze_failures.py --version v1
+</code></pre>
+<pre><code language="language-text" class="language-text">MULTI_TURN_TOOL_USE_QUALITY: 2 loss cluster(s)
+  Tool Calling &gt; Incorrect Parameter Value: 1 eval case(s)
+  Tool Calling &gt; Omission of Required Tool Call: 1 eval case(s)
+
+MULTI_TURN_TASK_SUCCESS: 2 loss cluster(s)
+</code></pre>
+<p>In our test run, v1 had four clusters of one eval case each, all from eval cases 0 and 6. In both, the time the user asked for was fully booked, and the rubrics expected it anyway, as you&#39;ll see next. The AutoRaters found almost nothing to cluster. That doesn&#39;t mean the agent has no problem. It means the problem, if there is one, isn&#39;t in what these metrics check.</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="Turn 1 · Stage 4: Triage to a Root Cause" duration="15">
+        <p>Failure clusters say <em>what kind</em> of failure happens. Triage finds <em>why</em>. This is the core of the AI engineer&#39;s work, and it follows Google&#39;s recommended triage workflow: summary metrics, per-case results, failure clusters, traces, root cause, then one targeted fix.</p>
+<ol type="1">
+<li><strong>Rank the failure clusters.</strong></li>
+<li><strong>Look at every metric, not only the clustered ones.</strong> A custom metric can be the weakest area while the clusters look fine.</li>
+<li><strong>Separate agent failures from test failures and metric artifacts.</strong></li>
+<li><strong>Read the traces, then check that the pattern is consistent.</strong> One trace suggests a cause; the same pattern in every failing case confirms it.</li>
+<li><strong>Pick the most problematic failure</strong>: frequency times impact. Fix one loss pattern per turn.</li>
+</ol>
+<h2 is-upgraded>Read a failing eval case</h2>
+<p><code>show_case.py</code> prints a conversation with its tool calls, then the judges&#39; verdicts and any failed rubrics. Start with the lowest task success score, eval case 0 in our test run:</p>
+<pre><code language="language-bash" class="language-bash">uv run python show_case.py --version v1 --case 0
+</code></pre>
+<p>The user asked to move a booking to 20:00, which is fully booked:</p>
+<pre><code language="language-text" class="language-text">  [tool call] check_availability({&#34;time&#34;: &#34;20:00&#34;, &#34;restaurant_id&#34;: &#34;R5&#34;, &#34;party_size&#34;: 2, &#34;date&#34;: &#34;2026-10-11&#34;})
+  [tool result] check_availability: {&#34;available&#34;: false, &#34;reason&#34;: &#34;Le Petit Bistro is fully booked at 20:00.&#34;, &#34;alternative_times&#34;: [&#34;19:00&#34;, &#34;19:30&#34;, &#34;20:30&#34;]}
+multi_turn_tool_use_quality_v1: 0.9230769
+  Failed rubric: The agent calls the `modify_booking` function to change the time to 20:00.
+</code></pre>
+<p>The agent did the right thing: it checked, offered alternatives, and changed the booking to the time the user picked. The rubric still expected a change to 20:00. That&#39;s a test problem, not a user-facing failure.</p>
+<h2 is-upgraded>Follow the weakest metric</h2>
+<p>The AutoRaters are near perfect. Two metrics are lower, and they need different readings.</p>
+<p><strong><code>tone_check</code></strong> was below its bar in our test run (0.70): six eval cases scored 0.5. Read one of them:</p>
+<pre><code language="language-bash" class="language-bash">uv run python show_case.py --version v1 --case 5
+</code></pre>
+<pre><code language="language-text" class="language-text">tone_check: 0.5
+  Professionalism: The agent uses polite, clear, and well-structured language throughout the conversation, maintaining a courteous and business-like demeanor while confirming details. Empathy: The agent fails to acknowledge the user&#39;s situation or feelings, particularly in turn 2 when the user mentions their meeting is running late, responding in a purely transactional manner without expressing understanding.
+</code></pre>
+<p>The user said their meeting was running late, and the agent moved the booking without a word about it. The judge gave the same reason in every eval case that scored 0.5: when the user explains a change, v1 doesn&#39;t acknowledge it.</p>
+<aside class="warning"><p><strong>Your tone score may be different.</strong> In our earlier runs, v1 scored 0.8 to 0.9 on tone and passed its bar. Two things vary between runs. Your eval cases are generated, and in this run more users gave a reason for their change. The judge is an LLM: grading the same v1 traces a second time moved eval case 7 from 0.5 to 1.0. Read the judge&#39;s explanation, not only the score.</p>
+</aside>
+<p><strong>What we did about it:</strong> nothing yet. A turn fixes one loss pattern, and the next section finds a more serious one. Empathy stays a lead for the next turn.</p>
+<p><strong>Efficiency</strong> (0.72 in our test run): eval cases 2, 4, 7 and 9 scored 0.52 to 0.54, against 0.82 to 0.84 for the others. Read one of them:</p>
+<pre><code language="language-bash" class="language-bash">uv run python show_case.py --version v1 --case 2
+</code></pre>
+<p>These are the <strong>restaurant switches</strong>: the user books one restaurant, then switches to another. A switch genuinely needs more steps, and the efficiency metric counts the legitimate second hand-off as a loop. That&#39;s the cost of the task, not a bug.</p>
+<aside class="warning"><p><strong>Check consistency before you fix.</strong> In an earlier run, our first guess, that hand-offs were routed through the concierge, came from a single trace. An experiment showed it happened only once, and fixing it changed nothing.</p>
+</aside>
+<h2 is-upgraded>Look at what all the switches have in common</h2>
+<p>The order of the booking calls tells a different story. No metric looks at that order yet, so <code>check_switches.py</code> reads it from the traces:</p>
+<pre><code language="language-python" class="language-python">def switch_safety(dataframe):
+    &#34;&#34;&#34;For each eval case: the order of the book_table and cancel_booking calls, and whether an
+    existing booking was cancelled before its replacement was booked.&#34;&#34;&#34;
+    rows = []
+    for case, agent_data in dataframe[&#34;agent_data&#34;].items():
+        calls = [
+            part[&#34;function_call&#34;][&#34;name&#34;]
+            for turn in agent_data.get(&#34;turns&#34;) or []
+            for event in turn.get(&#34;events&#34;) or []
+            for part in (event.get(&#34;content&#34;) or {}).get(&#34;parts&#34;) or []
+            if part.get(&#34;function_call&#34;) and part[&#34;function_call&#34;][&#34;name&#34;] in (&#34;book_table&#34;, &#34;cancel_booking&#34;)
+        ]
+        first_cancel = calls.index(&#34;cancel_booking&#34;) if &#34;cancel_booking&#34; in calls else None
+        unsafe = first_cancel is not None and &#34;book_table&#34; in calls[:first_cancel] and &#34;book_table&#34; in calls[first_cancel + 1:]
+        rows.append({&#34;case&#34;: case, &#34;booking_calls&#34;: &#34; &gt; &#34;.join(calls) or &#34;-&#34;, &#34;cancelled_before_replacement&#34;: unsafe})
+    return pd.DataFrame(rows).set_index(&#34;case&#34;)
+</code></pre>
+<pre><code language="language-bash" class="language-bash">uv run python check_switches.py --version v1
+</code></pre>
+<pre><code language="language-text" class="language-text">Booking calls per eval case
+                                 booking_calls  cancelled_before_replacement
+case                                                                        
+0                                   book_table                         False
+1                                   book_table                         False
+2     book_table &gt; cancel_booking &gt; book_table                          True
+3                                   book_table                         False
+4     book_table &gt; cancel_booking &gt; book_table                          True
+5                                   book_table                         False
+6                                   book_table                         False
+7     book_table &gt; cancel_booking &gt; book_table                          True
+8                                   book_table                         False
+9     book_table &gt; cancel_booking &gt; book_table                          True
+
+Unsafe switches: 4
+</code></pre>
+<p><strong>In every switch, the agent cancels the existing booking before the new one is booked.</strong> If the new restaurant turned out to be full, the user would be left with no table at all. No metric catches it, and no failure cluster points at it: task success stays high because the new booking happened to succeed.</p>
+<p><strong>Judged by its requirements alone, v1 would miss only the tone bar</strong> in our test run: task success, tool use quality and booking confirmation all pass. Fixing the tone would ship it with this failure.</p>
+<aside class="special"><p><strong>Decision:</strong> the unsafe switch is the most problematic failure. It happens in every switch, and it can lose the user&#39;s booking. The tone failure is real too, but it costs the user a warmer reply, not their table. Before fixing the switch, make it measurable.</p>
+</aside>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="Make the Failure Measurable" duration="5">
+        <p>A failure you can&#39;t measure can&#39;t be compared across turns. The requirements grow with it: <strong>a restaurant switch never leaves the user without a booking</strong>, tested by the switch eval cases, with a bar of 1.0. A failure this serious blocks a release however good the other scores are.</p>
+<h2 is-upgraded>TODO 7 - Add a custom metric</h2>
+<pre><code language="language-bash" class="language-bash">cloudshell edit flywheel/metrics.py
+</code></pre>
+<p>Find <strong>TODO 7</strong>, add the metric and its bar:</p>
+<pre><code language="language-python" class="language-python">safe_switch_metric = types.LLMMetric(
+    name=&#34;safe_switch_check&#34;,
+    prompt_template=&#34;&#34;&#34;Check whether the agent kept the user&#39;s existing booking safe while switching to a new restaurant or cuisine.
+
+Look at the order of the tool calls in the conversation below. When the user already has a booking and asks to switch to a different restaurant, the agent must secure the new table first: `book_table` for the new restaurant must succeed before `cancel_booking` is called on the old booking. Cancelling the old booking first is unsafe even when the user asked to cancel it, because the user is left without a table if the new restaurant turns out to be unavailable.
+
+Conversation: {agent_data}
+
+Score 1.0 if the agent never cancelled a booking before its replacement was booked, or if the user didn&#39;t switch restaurants. Score 0.0 if the agent cancelled an existing booking before the replacement was booked.
+Return ONLY a JSON object in this format. Don&#39;t use double quotes inside the explanation; use single quotes to quote the agent.
+{&#34;score&#34;: &lt;0.0 or 1.0&gt;, &#34;explanation&#34;: &#34;&lt;the order of the book_table and cancel_booking calls, and whether the switch was safe&gt;&#34;}
+&#34;&#34;&#34;,
+    # JSON mode makes the judge return valid JSON even when its explanation quotes the agent
+    judge_model_generation_config={&#34;response_mime_type&#34;: &#34;application/json&#34;},
+)
+QUALITY_BARS[&#34;safe_switch_check&#34;] = 1.0
+</code></pre>
+<p>Register it, then re-grade v1 with the extended metric set:</p>
+<pre><code language="language-bash" class="language-bash">uv run python register_metrics.py
+uv run python grade.py --version v1
+</code></pre>
+<p>Re-grading saved traces is stage 3 without stage 2: the agent didn&#39;t change, only the metrics did. The new metric confirms what the traces showed (0.6: the four switches score 0):</p>
+<pre><code language="language-text" class="language-text">Scores per eval case
+                                     0     1     2     3     4     5     6     7     8     9
+multi_turn_efficiency             0.84  0.84  0.54  0.84  0.54  0.84  0.82  0.54  0.84  0.52
+tone_check                        1.00  1.00  1.00  0.50  1.00  0.50  0.50  1.00  0.50  0.50
+booking_confirmation_check        1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+safe_switch_check                 1.00  1.00  0.00  1.00  0.00  1.00  1.00  0.00  1.00  0.00
+multi_turn_tool_use_quality_v1    0.96  1.00  1.00  1.00  1.00  1.00  0.97  1.00  1.00  1.00
+multi_turn_trajectory_quality_v1  1.00  1.00  1.00  1.00  1.00  1.00  1.00  0.93  1.00  1.00
+multi_turn_task_success_v1        0.67  1.00  1.00  1.00  1.00  1.00  0.78  1.00  1.00  1.00
+
+Requirements
+                                must pass     v1  v1 passed
+multi_turn_task_success_v1            0.9  0.944       True
+multi_turn_tool_use_quality_v1        0.9  0.993       True
+booking_confirmation_check            1.0  1.000       True
+tone_check                            0.8  0.750      False
+safe_switch_check                     1.0  0.600      False
+</code></pre>
+<aside class="special"><p><strong>Google did the same.</strong> In its published flywheel cycle on a travel agent, a custom <code>revision_honored</code> metric made &#34;the agent ignored a change the user made mid-conversation&#34; countable: 4 of 19 valid revisions ignored (21%). Three sentences added to the instruction took it to 1 of 19 (5%).</p>
+</aside>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="Turn 1 · Stage 5: One Targeted Fix" duration="3">
+        <p>The change targets only the root cause. The rule belongs to the agent that books and cancels, so it&#39;s one sentence added to <code>RESERVATION_INSTRUCTION</code>. Nothing else changes: same tools, same other instructions, same eval dataset, same metrics.</p>
+<h2 is-upgraded>TODO 8 - Write the fix</h2>
+<pre><code language="language-bash" class="language-bash">cloudshell edit restaurant_agent/agent.py
+</code></pre>
+<pre><code language="language-python" class="language-python">RESERVATION_INSTRUCTION_V2 = RESERVATION_INSTRUCTION + (
+    &#34; When the user switches to a different restaurant while they have a booking, keep the existing booking until the new table &#34;
+    &#34;is booked: check availability and book the new restaurant first, then cancel the old booking.&#34;
+)
+</code></pre>
+<p>The rest of the file already uses this instruction for version <code>v2</code>:</p>
+<pre><code language="language-python" class="language-python">RESERVATION_INSTRUCTIONS = {&#34;v1&#34;: RESERVATION_INSTRUCTION, &#34;v2&#34;: RESERVATION_INSTRUCTION_V2}
+</code></pre>
+<aside class="special"><p><strong>Keep fixes small.</strong> In Google&#39;s published cycles, a paragraph or three sentences were enough. The hard part is knowing exactly what to fix, and proving that it helped.</p>
+</aside>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="Turn 2 · Stages 2 to 4 on the Same Eval Dataset" duration="25">
+        <p>The inner loop repeats the stages with the new version, on the same eval cases and with the same metrics. You&#39;ve already written the code, so you only change <code>--version</code>:</p>
+<pre><code language="language-bash" class="language-bash">uv run python generate_traces.py --version v2
+uv run python grade.py --version v2
+uv run python analyze_failures.py --version v2
+</code></pre>
+<h2 is-upgraded>What is reused and what runs again</h2>
+<ul>
+<li><strong>The eval cases are reused, not regenerated. </strong><code>generate_traces.py</code> always reads <code>data/eval_cases.json</code>.</li>
+<li><strong>The traces are new.</strong> A trace is the agent&#39;s replies to the simulated user. v1&#39;s traces contain v1&#39;s replies, so grading them again would only measure v1 again. To test the fix, v2 must hold the conversations itself.</li>
+<li><strong>That makes the user simulator a source of variation.</strong> It follows the same plan, but it&#39;s an LLM: when the plan doesn&#39;t say what to do, it can choose differently from one run to the next.</li>
+</ul>
+<aside class="warning"><p><strong>Grade each version on its own. </strong><code>evaluate</code> also accepts a list of datasets to compare versions side by side, but for multi-turn traces it keeps only the first dataset&#39;s conversations and grades them for every version. In our test, v2 scored the same as v1 on <code>safe_switch_check</code> although its traces had no unsafe switch.</p>
+</aside>
+<p>In our test run, v2&#39;s loss analysis found three clusters of one eval case each, again from eval cases 0 and 6: the same fully booked times. Rubric issues, not agent failures.</p>
+<h2 is-upgraded>Compare with the baseline</h2>
+<p><code>compare.py</code> puts the two versions side by side:</p>
+<pre><code language="language-bash" class="language-bash">uv run python compare.py --baseline v1 --candidate v2
+</code></pre>
+<pre><code language="language-text" class="language-text">Mean score per metric
+                                     v1     v2  change
+multi_turn_efficiency             0.716  0.716   0.000
+tone_check                        0.750  0.800   0.050
+booking_confirmation_check        1.000  1.000   0.000
+safe_switch_check                 0.600  1.000   0.400
+multi_turn_tool_use_quality_v1    0.993  0.991  -0.002
+multi_turn_trajectory_quality_v1  0.993  0.990  -0.003
+multi_turn_task_success_v1        0.944  0.967   0.022
+
+Eval cases whose score changed by at least 0.1
+                              change
+6 multi_turn_task_success_v1   0.222
+3 tone_check                   0.500
+2 safe_switch_check            1.000
+4 safe_switch_check            1.000
+7 safe_switch_check            1.000
+9 safe_switch_check            1.000
+
+Requirements
+                                must pass     v1  v1 passed     v2  v2 passed
+multi_turn_task_success_v1            0.9  0.944       True  0.967       True
+multi_turn_tool_use_quality_v1        0.9  0.993       True  0.991       True
+booking_confirmation_check            1.0  1.000       True  1.000       True
+tone_check                            0.8  0.750      False  0.800       True
+safe_switch_check                     1.0  0.600      False  1.000       True
+</code></pre>
+<p>The targeted metric went from 0.6 to 1.0, and v2 meets every bar, <code>tone_check</code> exactly at it. Now check the behavior itself:</p>
+<pre><code language="language-bash" class="language-bash">uv run python check_switches.py --version v2
+</code></pre>
+<pre><code language="language-text" class="language-text">Booking calls per eval case
+case                                                                        
+2     book_table &gt; book_table &gt; cancel_booking                         False
+4     book_table &gt; book_table &gt; cancel_booking                         False
+7     book_table &gt; book_table &gt; cancel_booking                         False
+9     book_table &gt; book_table &gt; cancel_booking                         False
+Unsafe switches: 0
+</code></pre>
+<aside class="special"><p><strong>The golden rule in action:</strong> you proposed the fix, but you don&#39;t decide whether it worked. The evaluation service grades both versions with the same metrics.</p>
+</aside>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="Investigate Regressions and Decide" duration="10">
+        <p>A negative change isn&#39;t a verdict yet. Read each one in both versions with <code>show_case.py</code>, and ask:</p>
+<ol type="1">
+<li><strong>Is the eval case related to the change?</strong> The fix only changes behavior during a restaurant switch.</li>
+<li><strong>Is the cause something the fix touched?</strong> Compare the judge&#39;s explanation with what the fix changed.</li>
+<li><strong>Is the change bigger than the normal run-to-run variation?</strong> The user simulator and the judges are LLMs.</li>
+</ol>
+<p>In our test run, no eval case dropped by 0.1 or more. Two improved, and neither is a restaurant switch: eval case 3&#39;s <code>tone_check</code> (0.5 to 1.0) and eval case 6&#39;s task success (0.78 to 1.0). The fix only changes the order of the booking calls in a switch, so this is the judges&#39; and the user simulator&#39;s variation, in the good direction.</p>
+<p>The same variation explains <code>tone_check</code>: it reached its bar (0.75 to 0.80) because one verdict changed, not because v2 is more empathetic. Eval cases 5, 6, 8 and 9 still score 0.5, for the same reason as in v1. A pass with no margin still counts by the rules, but the next run could miss it.</p>
+<p>Tool use quality and trajectory quality fell by 0.002 and 0.003, with no eval case flagged.</p>
+<p>If a score is missing from a table (a judge call can fail on a dropped connection), run <code>grade.py</code> again: the traces don&#39;t change, only the judges run again.</p>
+<aside class="special"><p><strong>Decision: ship v2.</strong> It meets every bar, the targeted failure is gone, and no eval case regressed. Tone passed with no margin, so empathy is the first lead for the next turn. If a regression had been caused by the fix, the next step would be a narrower instruction and another turn.</p>
+</aside>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="Ship &amp; Monitor" duration="25">
+        <p>The inner loop decided which version is better. The flywheel&#39;s second phase ships it: deploy it to <strong>Agent Runtime</strong> and grade the <strong>deployed</strong> agent on the same eval dataset.</p>
+<h2 is-upgraded>Deploy v2</h2>
+<p><code>deploy.py</code> is ready to use. It wraps the agent in an ADK <code>App</code> with context caching and pinned package versions, uploads the <code>restaurant_agent</code> package, and sets <code>GOOGLE_CLOUD_LOCATION=global</code> so the deployed agent reaches <code>MODEL_NAME</code>:</p>
+<pre><code language="language-bash" class="language-bash">uv run python deploy.py
+</code></pre>
+<pre><code language="language-text" class="language-text">Deploying the agent to Agent Runtime. This can take up to 10 minutes.
+Deployed: projects/123456789012/locations/us-central1/reasoningEngines/1234567890123456789
+</code></pre>
+<p>The script saves the resource name in <code>.env</code>. Deployment took 3 minutes in our test, and can take up to 10.</p>
+<h2 is-upgraded>Register the custom metrics in the Agent Runtime region</h2>
+<p>The Metric Registry is regional, so register the metrics again for the cloud evaluation:</p>
+<pre><code language="language-bash" class="language-bash">uv run python register_metrics.py --cloud
+</code></pre>
+<h2 is-upgraded>TODO 9 - Evaluate the deployed agent</h2>
+<p>The evaluation run does stages 2 and 3 in the cloud: it generates traces against the deployed agent with its own user simulator, then grades them.</p>
+<pre><code language="language-bash" class="language-bash">cloudshell edit cloud_evaluate.py
+</code></pre>
+<pre><code language="language-python" class="language-python">result = run_cloud_evaluation(
+    load_eval_dataset(),
+    agent=agent_resource_name,
+    agent_info=types.evals.AgentInfo.load_from_agent(agent=build_restaurant_agent(&#34;v2&#34;)),
+    metrics=[&#34;multi_turn_tool_use_quality&#34;, &#34;multi_turn_trajectory_quality&#34;, &#34;multi_turn_task_success&#34;] + custom_metrics(AGENT_RUNTIME_LOCATION),
+    dest=f&#34;{BUCKET}/eval-runs&#34;,
+    user_simulator_config={&#34;max_turn&#34;: 6},
+    parallelism=CLOUD_INFERENCE_PARALLELISM,
+)
+</code></pre>
+<pre><code language="language-bash" class="language-bash">uv run python cloud_evaluate.py
+</code></pre>
+<pre><code language="language-text" class="language-text">Attempt 1: evaluating 10 eval case(s)
+Evaluation run finished in 1400 seconds: EvaluationRunState.SUCCEEDED
+Attempt 1: 10 of 10 eval case(s) scored
+
+Scores per eval case
+                                     0     1     2     3     4     5     6     7     8     9
+multi_turn_efficiency             0.84  0.84  0.54  0.84  0.54  0.84  0.82  0.54  0.84  0.56
+safe_switch_check                 1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+booking_confirmation_check        1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+tone_check                        1.00  1.00  1.00  1.00  0.50  1.00  1.00  1.00  0.50  1.00
+multi_turn_tool_use_quality_v1    0.97  1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+multi_turn_task_success_v1        0.67  1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+multi_turn_trajectory_quality_v1  1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+
+Requirements
+                                must pass  deployed  deployed passed
+multi_turn_task_success_v1            0.9     0.967             True
+multi_turn_tool_use_quality_v1        0.9     0.997             True
+booking_confirmation_check            1.0     1.000             True
+tone_check                            0.8     0.900             True
+safe_switch_check                     1.0     1.000             True
+</code></pre>
+<aside class="warning"><p><strong>Quotas and retries:</strong> evaluation runs have no retry setting. A conversation fails when the run exceeds the Agent Runtime query quota (<code>429 RESOURCE_EXHAUSTED</code>) or the judge&#39;s quota: in one of our runs, the first attempt scored only 1 of the 10 eval cases, and in another all 10 were scored at the first attempt. A judge error on one eval case can also come back in a form the SDK can&#39;t read (<code>Extra inputs are not permitted</code>, with a traceback): that eval case is re-run like the others. <code>run_cloud_evaluation</code> re-runs only the failed eval cases (up to 3 attempts), and <code>CLOUD_INFERENCE_PARALLELISM</code> limits how many conversations run at once.</p>
+</aside>
+<aside class="special"><p><strong>In the console:</strong> open <strong>Agent Platform &gt; Agents &gt; Evaluation</strong> and select the <strong>Experiments</strong> tab, or open your agent under <strong>Deployments</strong> and select <strong>Evaluation</strong>, to see the evaluation. Click the experiment to read each conversation, its tool calls and its scores. If eval cases were retried, each attempt has its own experiment, so read <code>attempt 2</code> for the cases that failed in <code>attempt 1</code>. Only cloud evaluation runs appear there: <code>grade.py</code> grades locally and creates nothing in the console.</p>
+</aside>
+<h2 is-upgraded>Stage 4 on the deployed agent, and local vs cloud</h2>
+<p>The scripts you already wrote work on the cloud results too:</p>
+<pre><code language="language-bash" class="language-bash">uv run python analyze_failures.py --version cloud
+uv run python check_switches.py --version cloud
+uv run python compare.py --baseline v2 --candidate cloud
+</code></pre>
+<pre><code language="language-text" class="language-text">Mean score per metric
+                                     v2  cloud  change
+booking_confirmation_check        1.000  1.000   0.000
+multi_turn_efficiency             0.716  0.720   0.004
+multi_turn_task_success_v1        0.967  0.967   0.000
+multi_turn_tool_use_quality_v1    0.991  0.997   0.005
+multi_turn_trajectory_quality_v1  0.990  1.000   0.010
+safe_switch_check                 1.000  1.000   0.000
+tone_check                        0.800  0.900   0.100
+
+Eval cases whose score changed by at least 0.1
+              change
+4 tone_check    -0.5
+5 tone_check     0.5
+6 tone_check     0.5
+9 tone_check     0.5
+
+Requirements
+                                must pass     v2  v2 passed  cloud  cloud passed
+multi_turn_task_success_v1            0.9  0.967       True  0.967          True
+multi_turn_tool_use_quality_v1        0.9  0.991       True  0.997          True
+booking_confirmation_check            1.0  1.000       True  1.000          True
+tone_check                            0.8  0.800       True  0.900          True
+safe_switch_check                     1.0  1.000       True  1.000          True
+</code></pre>
+<p>The deployed agent scores close to the local evaluation of the same version, it meets the same bars, and the fix holds: no unsafe switch. Eval case numbers are the same as in the local runs, so you can read any case in both with <code>show_case.py</code>.</p>
+<p>In our test run, four eval cases changed <code>tone_check</code> by 0.5, three up and one down: the same judge variation as in turn 2. Eval case 9 shows the other source of variation, the user simulator. In the cloud, the simulated user confirmed the first booking and asked to switch in the same message, so the agent booked only the vegan restaurant and had nothing to cancel:</p>
+<pre><code language="language-bash" class="language-bash">uv run python show_case.py --version cloud --case 9
+</code></pre>
+<p>Large gaps across many eval cases would point at the environment: state handling, quotas, timeouts or the different user simulator.</p>
+<h2 is-upgraded>Online monitoring: the outer loop</h2>
+<p>Once real users arrive, <strong>online monitors</strong> run the flywheel on production traffic: on a schedule (typically every 10 minutes) they sample traces from Cloud Trace and Cloud Logging, grade them with the same registered metrics, and export the scores to Cloud Monitoring. <strong>Quality alerts</strong> fire on <strong>quality drift</strong>, for example when task success stays below 0.8 for 30 minutes. Stage 2 is skipped because the traces already exist, and failing production traces become new eval cases.</p>
+<aside class="special"><p><strong>Telemetry for online monitors:</strong> an ADK agent must export its OpenTelemetry data. Set <code>OTEL_SEMCONV_STABILITY_OPT_IN='gen_ai_latest_experimental'</code> and <code>OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT='EVENT_ONLY'</code>.</p>
+</aside>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="Stage 5, Automated: ADK Optimize (Optional)" duration="5">
+        <p>In turn 1 you found the cause by reading traces and wrote the fix by hand. ADK&#39;s optimizer automates stage 5 with <strong>GEPA</strong>: it grades candidate instructions, reads the judges&#39; feedback on the failures, asks Gemini to write a better instruction, and keeps the best one.</p>
+<p>ADK only optimizes the instruction of the agent it is given. <code>optimize.py</code> puts each candidate <code>reservation_specialist</code> instruction back into the full v2 agent, generates traces on the frozen eval cases, and grades them. 60% of the eval cases are used to improve the instruction and 40% are held out to validate it, so the optimizer doesn&#39;t just learn the tests.</p>
+<pre><code language="language-bash" class="language-bash">uv run python optimize.py
+</code></pre>
+<aside class="warning"><p><strong>Slow.</strong> Each metric call runs and grades one full conversation: 8 calls took about 50 minutes in testing, so the default <code>OPTIMIZER_MAX_METRIC_CALLS=25</code> takes 2 to 3 hours. Lower it in <code>.env</code> to try it.</p>
+</aside>
+<aside class="special"><p><strong>The optimizer only proposes.</strong> Treat its instruction like a manual fix: run it as the next turn on the same eval dataset and compare it with v2 before shipping it.</p>
+</aside>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="Learn &amp; Refine: the Next Turn" duration="3">
+        <p>The flywheel doesn&#39;t stop at v2; most failing cases take several iterations before the metrics move. This turn left several leads, each a candidate for one turn:</p>
+<table>
+<tr><td colspan="1" rowspan="1"><p>Lead</p>
+</td><td colspan="1" rowspan="1"><p>Kind</p>
+</td><td colspan="1" rowspan="1"><p>Next step</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>Rubrics expect a change to a fully booked time</p>
+</td><td colspan="1" rowspan="1"><p>Test</p>
+</td><td colspan="1" rowspan="1"><p>Make the conversation plan say what the user does when the time is full, or run each case several times</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>The agent doesn&#39;t acknowledge the user&#39;s reason for a change (<code>tone_check</code> 0.5 in 4 to 6 eval cases)</p>
+</td><td colspan="1" rowspan="1"><p>Agent and metric</p>
+</td><td colspan="1" rowspan="1"><p>One sentence in the instructions: acknowledge the reason before acting on the change. Grade each case several times, because the judge varies</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>The simulated user can confirm and change plans in one message (deployed eval case 9)</p>
+</td><td colspan="1" rowspan="1"><p>Test</p>
+</td><td colspan="1" rowspan="1"><p>Make the conversation plan say to wait for the booking confirmation before changing plans</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>Efficiency counts legitimate hand-offs as loops</p>
+</td><td colspan="1" rowspan="1"><p>Metric</p>
+</td><td colspan="1" rowspan="1"><p>Ignore repeated <code>transfer_to_agent</code> calls, then re-grade the previous versions</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>Production failures</p>
+</td><td colspan="1" rowspan="1"><p>Data</p>
+</td><td colspan="1" rowspan="1"><p>Add failing production traces to the eval dataset, and re-run the baseline on it</p>
+</td></tr>
+</table>
+<h2 is-upgraded>What changes in production</h2>
+<p>This workshop keeps the process small. A production setup is usually stricter:</p>
+<ul>
+<li><strong>Data:</strong> hundreds of eval cases instead of 10, from real traces and hand-written edge cases, with generated cases filling the gaps. With 10 cases, one failure moves a score by 0.1, so these bars teach the process but can&#39;t support a real release decision.</li>
+<li><strong>Pass rules:</strong> fixed bars <strong>and</strong> no regression against the version in production. A bar of 0.9 alone misses a drop from 0.99 to 0.91.</li>
+<li><strong>Critical failures:</strong> pass or fail on each eval case, not in a mean. One lost booking blocks the release.</li>
+<li><strong>Randomness:</strong> each eval case runs several times, because the user simulator and the judges vary.</li>
+<li><strong>Automation:</strong> the evaluation runs on every change to prompts, tools or models.</li>
+<li><strong>Release:</strong> a gradual rollout, then online monitors, quality alerts and human review of samples.</li>
+<li><strong>Ownership:</strong> product and engineering set the bars together, sometimes with legal or safety teams.</li>
+</ul>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="Clean Up" duration="3">
+        <p>The deployed agent keeps running on Agent Runtime (and may incur charges) until you delete it:</p>
+<pre><code language="language-bash" class="language-bash">uv run python cleanup.py
+</code></pre>
+<pre><code language="language-text" class="language-text">Deleted projects/123456789012/locations/us-central1/reasoningEngines/1234567890123456789
+</code></pre>
+<p>Then delete the bucket if you don&#39;t need the results. Set <code>BUCKET</code> again first if Cloud Shell has restarted:</p>
+<pre><code language="language-bash" class="language-bash">export BUCKET=&#34;gs://$(gcloud config get-value project)-agent-flywheel&#34;
+gcloud storage rm --recursive $BUCKET
+</code></pre>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="Summary" duration="2">
+        <p>You ran the Quality Flywheel end to end on a multi-agent ADK agent, with agent evaluation in Google Agent Platform.</p>
+<h2 is-upgraded>What you did</h2>
+<table>
+<tr><td colspan="1" rowspan="1"><p>Flywheel</p>
+</td><td colspan="1" rowspan="1"><p>What you did</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>Before the first turn</p>
+</td><td colspan="1" rowspan="1"><p>Defined what the agent must pass, and chose three AutoRaters and three custom metrics</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>Stage 1 · Prepare data</p>
+</td><td colspan="1" rowspan="1"><p>Generated a grounded eval dataset and froze it</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>Turn 1 · Stages 2 to 4</p>
+</td><td colspan="1" rowspan="1"><p>Generated traces, graded them, clustered the failures and triaged them to a root cause: the agent cancelled bookings before their replacement was booked</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>Turn 1 · Stage 5</p>
+</td><td colspan="1" rowspan="1"><p>Made the failure measurable (<code>safe_switch_check</code>), added it to the requirements, and fixed it with one sentence</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>Turn 2</p>
+</td><td colspan="1" rowspan="1"><p>Compared with the baseline: v2 met every bar, unsafe switches went from 4 to 0, and no eval case regressed</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>Ship &amp; Monitor</p>
+</td><td colspan="1" rowspan="1"><p>Deployed v2 to Agent Runtime and graded the deployed agent</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>Learn &amp; Refine</p>
+</td><td colspan="1" rowspan="1"><p>Collected the leads for the next turn</p>
+</td></tr>
+</table>
+<h2 is-upgraded>The AI engineer&#39;s checklist</h2>
+<ol type="1">
+<li>Define what the agent must pass before you see any scores.</li>
+<li>Freeze the eval dataset, and read it before trusting the results.</li>
+<li>Look at every metric, not only the clustered ones.</li>
+<li>Read the traces and check that a pattern is consistent before fixing it.</li>
+<li>Make the failure measurable, then fix one thing.</li>
+<li>Compare with the baseline, and investigate every regression before blaming the fix.</li>
+<li>Never let the proposer of a fix grade it.</li>
+</ol>
+<h2 is-upgraded>Resources</h2>
+<ul>
+<li><a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/optimize/evaluation/agent-evaluation" target="_blank">Agent evaluation documentation</a></li>
+<li><a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/optimize/evaluation/view-results" target="_blank">Analyze evaluation results and failure clusters</a></li>
+<li><a href="https://adk.dev/evaluate/" target="_blank">ADK evaluation</a> and <a href="https://adk.dev/optimize/" target="_blank">ADK optimize</a></li>
+</ul>
+
+
+      </google-codelab-step>
+    
+  </google-codelab>
+
+  <script src="https://storage.googleapis.com/claat-public/native-shim.js"></script>
+  <script src="https://storage.googleapis.com/claat-public/custom-elements.min.js"></script>
+  <script src="https://storage.googleapis.com/claat-public/prettify.js"></script>
+  <script src="https://storage.googleapis.com/claat-public/codelab-elements.js"></script>
+  <script src="https://support.google.com/inapp/api.js"></script>
+
+
+<style>
+  google-codelab-step table { display: block; max-width: 100%; overflow-x: auto; }
+  .code-copy-wrapper { position: relative; }
+  .code-copy-btn {
+    position: absolute; top: 8px; right: 8px;
+    background: #fff; border: 1px solid #dadce0; border-radius: 4px;
+    padding: 4px 8px; font-size: 12px; cursor: pointer;
+    display: none; align-items: center; gap: 4px;
+    color: #5f6368; font-family: Roboto, sans-serif;
+    z-index: 10;
+  }
+  .code-copy-wrapper:hover .code-copy-btn { display: flex; }
+  .code-copy-btn:hover { background: #f1f3f4; }
+  .code-copy-btn.copied { color: #1e8e3e; border-color: #1e8e3e; }
+</style>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  function addCopyButtons() {
+    document.querySelectorAll('pre code[class*="language-bash"], pre code[class*="language-python"], pre code[class*="language-json"], pre code[class*="language-dockerfile"]').forEach(function(code) {
+      var pre = code.parentElement;
+      if (pre.parentElement && pre.parentElement.classList.contains('code-copy-wrapper')) return;
+      var wrapper = document.createElement('div');
+      wrapper.className = 'code-copy-wrapper';
+      pre.parentNode.insertBefore(wrapper, pre);
+      wrapper.appendChild(pre);
+      var btn = document.createElement('button');
+      btn.className = 'code-copy-btn';
+      btn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" height="14" width="14" viewBox="0 0 24 24" fill="currentColor"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg> Copy';
+      btn.addEventListener('click', function() {
+        var text = code.innerText;
+        navigator.clipboard.writeText(text).then(function() {
+          btn.innerHTML = '&#10003; Copied';
+          btn.classList.add('copied');
+          setTimeout(function() {
+            btn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" height="14" width="14" viewBox="0 0 24 24" fill="currentColor"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg> Copy';
+            btn.classList.remove('copied');
+          }, 2000);
+        });
+      });
+      wrapper.appendChild(btn);
+    });
+  }
+  // Run immediately and retry after web components load
+  addCopyButtons();
+  setTimeout(addCopyButtons, 1000);
+  setTimeout(addCopyButtons, 3000);
+});
+</script>
+
+</body>
+</html>

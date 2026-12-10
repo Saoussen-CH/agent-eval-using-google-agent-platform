@@ -1,0 +1,9 @@
+MULTI_TURN_TOOL_USE_QUALITY: 2 loss cluster(s)
+  Tool Calling > Incorrect Parameter Value: 1 eval case(s)
+    The agent correctly identifies the function and parameter name but provides a parameter value that is logically or factually incorrect, or fails to apply necessary data transformation. This includes using a value that contradicts the user's request, failing to convert units (e.g., minutes to seconds), or providing a logically flawed value.
+  Tool Calling > Omission of Required Tool Call: 1 eval case(s)
+    The agent fails to execute a necessary function. This encompasses two scenarios: 1) The agent attempts to answer directly without using any tools. 2) The agent skips a prerequisite tool in a sequential workflow (e.g., looking up an ID or contact info) and immediately calls a dependent function using guessed or hallucinated parameter values.
+
+MULTI_TURN_TASK_SUCCESS: 1 loss cluster(s)
+  Other > Flawed Rubric: 1 eval case(s)
+    None

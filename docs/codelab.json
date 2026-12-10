@@ -1,0 +1,28 @@
+{
+  "environment": "web",
+  "format": "html",
+  "prefix": "https://storage.googleapis.com",
+  "mainga": "UA-49880327-14",
+  "updated": "2026-12-10T12:16:03+01:00",
+  "id": "agent-eval-using-google-agent-platform",
+  "duration": 177,
+  "title": "Agent Evaluation Using Google Agent Platform: Evaluate and Improve a Multi-Agent ADK Agent",
+  "authors": "Saoussen Chaabnia",
+  "summary": "Evaluate and improve a multi-agent ADK restaurant booking agent with agent evaluation in Google Agent Platform, from Cloud Shell: generate scenarios and simulate multi-turn users, grade with Multi-turn AutoRaters and custom metrics, find failure clusters with Automatic Loss Analysis, triage the root cause, fix one thing, compare with the baseline, investigate regressions, and ship to Agent Runtime.",
+  "source": "index.lab.md",
+  "theme": "",
+  "status": [
+    "draft"
+  ],
+  "category": [
+    "ai",
+    "googlecloud",
+    "adk"
+  ],
+  "tags": [
+    "web"
+  ],
+  "feedback": "https://github.com/googlecodelabs/feedback/issues/new?title=[agent-eval-using-google-agent-platform]",
+  "ga": "UA-52746336-1",
+  "url": "agent-eval-using-google-agent-platform"
+}
