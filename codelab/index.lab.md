@@ -36,7 +36,7 @@ Users change their plans: a different time, a different party size, a different 
 
 **The evaluation loop**
 - The five steps of a turn: **Define eval cases → Run inference → Compute metrics → Conduct analysis → Optimize**
-- How rapid evaluation (development), test case evaluation (every version) and online monitoring (production) fit together
+- How rapid evaluation (development), test case evaluation (regression testing, in CI/CD) and online monitoring (production) fit together
 - The golden rule: **the optimizer never grades its own work**
 
 **Agent evaluation with the Agent Platform SDK**
@@ -87,11 +87,11 @@ Google calls this loop the **Quality Flywheel**: a continuous cycle of evaluatio
 
 Each new version of the agent is one more turn, on the same eval dataset. Agent evaluation names three evaluation types, and this codelab uses all three:
 
-| Evaluation type | Use | In this codelab |
-|---|---|---|
-| **Rapid Evaluation** | Testing new agent logic or model changes | Grading v1 and v2 locally, in turns 1 and 2 |
-| **Test Case Evaluation** | Regression testing against a specific dataset | Re-running the frozen eval dataset on every version, and on the deployed agent |
-| **Online Monitoring** | Tracking the quality of a production deployment | An online monitor on the deployed agent, in **Monitor in Production** |
+| Evaluation type | Use | When | In this codelab |
+|---|---|---|---|
+| **Rapid Evaluation** | Testing new agent logic or model changes | Frequent (development) | Grading v1, then v2, locally while you develop the fix |
+| **Test Case Evaluation** | Regression testing against a specific dataset | Scheduled (CI/CD) | The frozen eval dataset as a regression suite: checking that v2 breaks no eval case that v1 passed, and grading the deployed agent on the same eval cases. You run it by hand here; in production, CI/CD runs it on every change |
+| **Online Monitoring** | Tracking the quality of a production deployment | Continuous (production) | An online monitor on the deployed agent, in **Monitor in Production** |
 
 > aside positive
 >
