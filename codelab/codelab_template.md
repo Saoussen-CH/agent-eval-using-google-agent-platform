@@ -369,7 +369,9 @@ Duration: 25:00
 
 ### Step 2 · Run inference
 
-`client.evals.run_inference` runs the agent against every eval case, with the user simulator following the conversation plan for up to `max_turn` turns.
+`client.evals.run_inference` runs the agent against every eval case, with the user simulator following the conversation plan for up to `max_turn` turns. The user simulator plays the user, and the agent never sees the conversation plan:
+
+![An eval case's starting prompt and conversation plan drive the user simulator, which talks to the multi-agent agent; the conversation is recorded as a trace](diagrams/eval_case_to_trace.png)
 
 ### TODO 4 - Generate the traces
 
@@ -549,6 +551,10 @@ Duration: 03:00
 
 The change targets only the root cause. The rule belongs to the agent that books and cancels, so it's one sentence added to `RESERVATION_INSTRUCTION`. Nothing else changes: same tools, same other instructions, same eval dataset, same metrics.
 
+The fix changes only the order of the calls in a switch: book the new restaurant first, cancel the old booking last.
+
+![In v1, the agent cancels the Italian booking before booking the seafood restaurant, so the user holds no table in between; a safe switch books the new restaurant first and cancels the old one last](diagrams/switch_order.png)
+
 ### TODO 8 - Write the fix
 
 ```bash
@@ -690,6 +696,8 @@ uv run python register_metrics.py --cloud
 ### Create an online monitor
 
 Evaluations test the agent on the eval dataset. Once real users arrive, **online monitors** grade the agent's real conversations. About every 10 minutes, a monitor queries Cloud Trace and Cloud Logging for the agent's new traces, samples them, grades them with metrics from the Metric Registry, and writes the scores to Cloud Logging and Cloud Monitoring. There is no step 2: the traces already exist.
+
+![The deployed agent's traces go to Cloud Trace; the online monitor grades sampled sessions with metrics from the Metric Registry and writes the scores to Cloud Monitoring, where an alert policy watches them](diagrams/online_monitoring.png)
 
 Create the monitor now, before the cloud evaluation. The cloud evaluation's simulated users are the deployed agent's first conversations, so the monitor has something to grade.
 

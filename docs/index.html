@@ -504,7 +504,8 @@ Custom metrics are registered.
     
       <google-codelab-step label="Turn 1 · Steps 2 and 3: Run Inference and Compute Metrics" duration="25">
         <h2 is-upgraded>Step 2 · Run inference</h2>
-<p><code>client.evals.run_inference</code> runs the agent against every eval case, with the user simulator following the conversation plan for up to <code>max_turn</code> turns.</p>
+<p><code>client.evals.run_inference</code> runs the agent against every eval case, with the user simulator following the conversation plan for up to <code>max_turn</code> turns. The user simulator plays the user, and the agent never sees the conversation plan:</p>
+<p class="image-container"><img alt="An eval case&amp;rsquo;s starting prompt and conversation plan drive the user simulator, which talks to the multi-agent agent; the conversation is recorded as a trace" src="img/4958b14b5e92d489.png"></p>
 <h2 is-upgraded>TODO 4 - Generate the traces</h2>
 <pre><code language="language-bash" class="language-bash">cloudshell edit generate_traces.py
 </code></pre>
@@ -708,6 +709,8 @@ safe_switch_check                     1.0  0.600      False
     
       <google-codelab-step label="Turn 1 · Step 5: Optimize with One Targeted Fix" duration="3">
         <p>The change targets only the root cause. The rule belongs to the agent that books and cancels, so it&#39;s one sentence added to <code>RESERVATION_INSTRUCTION</code>. Nothing else changes: same tools, same other instructions, same eval dataset, same metrics.</p>
+<p>The fix changes only the order of the calls in a switch: book the new restaurant first, cancel the old booking last.</p>
+<p class="image-container"><img alt="In v1, the agent cancels the Italian booking before booking the seafood restaurant, so the user holds no table in between; a safe switch books the new restaurant first and cancels the old one last" src="img/a2a37ce5b4cd3f7f.png"></p>
 <h2 is-upgraded>TODO 8 - Write the fix</h2>
 <pre><code language="language-bash" class="language-bash">cloudshell edit restaurant_agent/agent.py
 </code></pre>
@@ -834,6 +837,7 @@ Deployed: projects/123456789012/locations/us-central1/reasoningEngines/123456789
 </code></pre>
 <h2 is-upgraded>Create an online monitor</h2>
 <p>Evaluations test the agent on the eval dataset. Once real users arrive, <strong>online monitors</strong> grade the agent&#39;s real conversations. About every 10 minutes, a monitor queries Cloud Trace and Cloud Logging for the agent&#39;s new traces, samples them, grades them with metrics from the Metric Registry, and writes the scores to Cloud Logging and Cloud Monitoring. There is no step 2: the traces already exist.</p>
+<p class="image-container"><img alt="The deployed agent&amp;rsquo;s traces go to Cloud Trace; the online monitor grades sampled sessions with metrics from the Metric Registry and writes the scores to Cloud Monitoring, where an alert policy watches them" src="img/5cb815bdb4d35c98.png"></p>
 <p>Create the monitor now, before the cloud evaluation. The cloud evaluation&#39;s simulated users are the deployed agent&#39;s first conversations, so the monitor has something to grade.</p>
 <p>An online monitor needs three things, and the project already provides them:</p>
 <ul>
