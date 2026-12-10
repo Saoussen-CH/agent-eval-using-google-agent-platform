@@ -101,7 +101,12 @@ def register_metrics(client, location):
     in_location = registered.setdefault(location, {})
     for metric in CUSTOM_METRICS:
         if metric.name not in in_location:
-            in_location[metric.name] = client.evals.create_evaluation_metric(metric=metric)
+            # Online monitors need a title and a score range on each registered metric, and
+            # `create_evaluation_metric` has no parameter for them, so they are added to the request body
+            metadata = {"title": metric.name.replace("_", " ").capitalize(), "scoreRange": {"min": 0, "max": 1}}
+            in_location[metric.name] = client.evals.create_evaluation_metric(
+                metric=metric, config={"http_options": {"extra_body": {"metric": {"metadata": metadata}}}}
+            )
             print(f"Registered {metric.name}: {in_location[metric.name]}")
     RESULTS_DIR.mkdir(exist_ok=True)
     REGISTERED_FILE.write_text(json.dumps(registered, indent=2))

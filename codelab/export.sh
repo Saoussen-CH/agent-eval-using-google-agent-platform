@@ -11,13 +11,15 @@ CODELAB_DIR="$SCRIPT_DIR/$CODELAB_ID"
 python3 "$SCRIPT_DIR/scripts/build_starter.py"
 python3 "$SCRIPT_DIR/scripts/build_codelab.py"
 
+# claat adds to its output folder without removing old files: start from an empty one, so images that
+# are no longer used are dropped
 cd "$SCRIPT_DIR"
+rm -rf "$CODELAB_DIR"
 claat export index.lab.md
 
 python3 "$SCRIPT_DIR/scripts/inject_about.py" "$CODELAB_DIR/index.html"
 
-# Copy to root /docs: GitHub Pages serves from there. It only holds the export, so it is replaced,
-# which also drops images that are no longer used
+# Copy to root /docs: GitHub Pages serves from there. It only holds the export, so it is replaced
 ROOT_DOCS_DIR="$(dirname "$SCRIPT_DIR")/docs"
 rm -rf "$ROOT_DOCS_DIR"
 mkdir -p "$ROOT_DOCS_DIR"

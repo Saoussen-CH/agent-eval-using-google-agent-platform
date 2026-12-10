@@ -1,4 +1,4 @@
-"""Stage 4 · Analyze failures: groups a version's failed rubrics into failure clusters.
+"""Step 4 · Conduct analysis: groups a version's failed rubrics into failure clusters.
 
 Run: uv run python analyze_failures.py --version v1
 """

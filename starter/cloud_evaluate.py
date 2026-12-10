@@ -1,4 +1,4 @@
-"""Ship & Monitor: stages 2 and 3 in the cloud, against the deployed agent.
+"""Test case evaluation of the deployed agent: steps 2 and 3 in the cloud.
 
 Run: uv run python cloud_evaluate.py
 """

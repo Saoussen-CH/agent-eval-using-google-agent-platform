@@ -48,7 +48,7 @@
       </div>
     </div>
 
-        <p>Evaluating an agent once tells you how good it is. Evaluating it <strong>in a loop</strong> is how you make it better. <strong>Agent evaluation</strong> in Google Agent Platform, built on the Gen AI evaluation service, organizes this loop as the <strong>Quality Flywheel</strong>: a continuous cycle of evaluation, analysis and optimization.</p>
+        <p>Evaluating an agent once tells you how good it is. Evaluating it <strong>in a loop</strong> is how you make it better. <strong>Agent evaluation</strong> in Google Agent Platform, built on the Gen AI evaluation service, organizes this loop as the <strong>Quality Flywheel</strong>.</p>
 <p>In this codelab you run this loop end to end from Cloud Shell on a <strong>restaurant booking agent</strong> built with the Agent Development Kit (ADK), the way an AI engineer would on a real project: measure the agent, find its most problematic failure, prove the cause, fix one thing, and check that the fix helped without breaking anything else.</p>
 <h2 is-upgraded>What you&#39;ll build</h2>
 <p>A multi-agent restaurant concierge, and the evaluation loop around it:</p>
@@ -58,9 +58,9 @@
 </code></pre>
 <p>Users change their plans: a different time, a different party size, a different restaurant. You will find out how the agent handles those changes, discover a failure that no metric reports, make it measurable, fix it and ship the fixed version.</p>
 <h2 class="checklist" is-upgraded>What you&#39;ll learn</h2>
-<p><strong>The Quality Flywheel</strong></p>
+<p><strong>The evaluation loop</strong></p>
 <ul>
-<li>The five stages of a turn: <strong>Prepare data → Generate traces → Grade → Analyze failures → Optimize &amp; iterate</strong></li>
+<li>The five steps of a turn: <strong>Define eval cases → Run inference → Compute metrics → Conduct analysis → Optimize</strong></li>
 <li>How rapid evaluation (development), test case evaluation (every version) and online monitoring (production) fit together</li>
 <li>The golden rule: <strong>the optimizer never grades its own work</strong></li>
 </ul>
@@ -72,16 +72,17 @@
 <li>Find <strong>failure clusters</strong> with <strong>Automatic Loss Analysis</strong></li>
 <li>Compare a new version with the <strong>baseline</strong> and investigate regressions</li>
 </ul>
-<p><strong>The AI engineer&#39;s job at each stage</strong></p>
+<p><strong>The AI engineer&#39;s job at each step</strong></p>
 <ul>
 <li>Define what the agent must pass before running anything</li>
 <li>Triage from failure clusters down to traces, and tell agent failures from test and judge issues</li>
 <li>Turn a failure into a metric before fixing it</li>
 <li>Decide whether to ship or iterate</li>
 </ul>
-<p><strong>Deployment</strong></p>
+<p><strong>Deployment and monitoring</strong></p>
 <ul>
-<li>Deploy the agent to <strong>Agent Runtime</strong> and grade the deployed agent with a cloud evaluation run</li>
+<li>Deploy the agent to <strong>Agent Runtime</strong> with the telemetry that online monitors need, and grade the deployed agent with a cloud evaluation run</li>
+<li>Monitor the deployed agent with an <strong>online monitor</strong> that grades its conversations with the same registered metrics, and alert on quality drops</li>
 <li><em>(Optional)</em> Let <strong>ADK optimize</strong> (GEPA) propose the next instruction</li>
 </ul>
 <h2 is-upgraded>What you&#39;ll need</h2>
@@ -90,43 +91,42 @@
 <li>Basic Python familiarity</li>
 <li>No evaluation experience required</li>
 </ul>
-<aside class="warning"><p><strong>Cost and time:</strong> the full run calls Gemini for the agent, the user simulator and the judges, and deploys one agent to Agent Runtime. In our test, generating and grading the two versions took about 30 minutes, deployment 3 minutes and the cloud evaluation 25 minutes. A cloud evaluation can take over an hour when the service is busy. Delete the deployed agent at the end (see <strong>Clean Up</strong>).</p>
+<aside class="warning"><p><strong>Cost and time:</strong> the full run calls Gemini for the agent, the user simulator and the judges, and deploys one agent to Agent Runtime. In our test, generating and grading the two versions took about 30 minutes, deployment 3 minutes and the cloud evaluation 25 minutes. A cloud evaluation can take over an hour when the service is busy. Delete the online monitor, the alert policy and the deployed agent at the end (see <strong>Clean Up</strong>).</p>
 </aside>
 
 
       </google-codelab-step>
     
       <google-codelab-step label="The Quality Flywheel" duration="5">
-        <p>The flywheel has three phases: <strong>Build &amp; Test → Ship &amp; Monitor → Learn &amp; Refine</strong>. In Build &amp; Test, every turn of the wheel runs the same five stages, the <strong>inner loop</strong>:</p>
-<p class="image-container"><img alt="The Quality Flywheel: five stages, repeated on the same eval dataset" src="img/dc827d963b901fa7.png"></p>
+        <p>The Quality Flywheel is a continuous cycle of evaluation, analysis and optimization: evaluate the agent, analyze the results to find clusters of failures, and optimize the agent to address them. With the Agent Platform SDK, one turn of the cycle has five steps:</p>
+<p class="image-container"><img alt="The Quality Flywheel: five steps, repeated on the same eval dataset" src="img/e9755948fbc134f5.png"></p>
 <table>
-<tr><td colspan="1" rowspan="1"><p>Stage</p>
+<tr><td colspan="1" rowspan="1"><p>Step</p>
 </td><td colspan="1" rowspan="1"><p>What happens</p>
 </td><td colspan="1" rowspan="1"><p>In this codelab</p>
 </td></tr>
-<tr><td colspan="1" rowspan="1"><p><strong>1 · Prepare data</strong></p>
-</td><td colspan="1" rowspan="1"><p>Build the eval dataset from real traces, hand-written cases or generated scenarios</p>
+<tr><td colspan="1" rowspan="1"><p><strong>1 · Define eval cases</strong></p>
+</td><td colspan="1" rowspan="1"><p>Generate multi-turn eval cases with <strong>User Simulation</strong>, or build them from real traces and hand-written cases</p>
 </td><td colspan="1" rowspan="1"><p><code>generate_conversation_scenarios</code>, frozen in Cloud Storage</p>
 </td></tr>
-<tr><td colspan="1" rowspan="1"><p><strong>2 · Generate traces</strong></p>
-</td><td colspan="1" rowspan="1"><p>Run the agent over the eval cases and record what it does</p>
+<tr><td colspan="1" rowspan="1"><p><strong>2 · Run inference</strong></p>
+</td><td colspan="1" rowspan="1"><p>Run the agent over the eval cases and capture its <strong>traces</strong></p>
 </td><td colspan="1" rowspan="1"><p><code>run_inference</code> with the user simulator</p>
 </td></tr>
-<tr><td colspan="1" rowspan="1"><p><strong>3 · Grade</strong></p>
+<tr><td colspan="1" rowspan="1"><p><strong>3 · Compute metrics</strong></p>
 </td><td colspan="1" rowspan="1"><p>Score the traces</p>
-</td><td colspan="1" rowspan="1"><p>AutoRaters + custom metrics from the Metric Registry</p>
+</td><td colspan="1" rowspan="1"><p>Multi-turn AutoRaters + custom metrics from the Metric Registry</p>
 </td></tr>
-<tr><td colspan="1" rowspan="1"><p><strong>4 · Analyze failures</strong></p>
-</td><td colspan="1" rowspan="1"><p>Group the failures and find the root cause</p>
+<tr><td colspan="1" rowspan="1"><p><strong>4 · Conduct analysis</strong></p>
+</td><td colspan="1" rowspan="1"><p>Group the failures into <strong>failure clusters</strong>, then triage them to a root cause</p>
 </td><td colspan="1" rowspan="1"><p><code>generate_loss_clusters</code>, then trace triage</p>
 </td></tr>
-<tr><td colspan="1" rowspan="1"><p><strong>5 · Optimize &amp; iterate</strong></p>
-</td><td colspan="1" rowspan="1"><p>Make one targeted fix, then repeat stages 2 to 5 and compare</p>
-</td><td colspan="1" rowspan="1"><p>One sentence in an instruction, then the same grading on the new traces, compared with the baseline</p>
+<tr><td colspan="1" rowspan="1"><p><strong>5 · Optimize</strong></p>
+</td><td colspan="1" rowspan="1"><p>Make one targeted fix, then repeat steps 2 to 5 and compare with the baseline</p>
+</td><td colspan="1" rowspan="1"><p>One sentence in an instruction. <em>(Optional)</em> ADK optimize proposes one for you</p>
 </td></tr>
 </table>
-<p>In production, the same five stages run as the <strong>outer loop</strong> on live traffic: online monitors grade sampled production traces (stage 2 is skipped because the traces already exist), and failing traces become new eval cases.</p>
-<p>Agent evaluation names three evaluation types, and this codelab uses all three:</p>
+<p>Each new version of the agent is one more turn, on the same eval dataset. Agent evaluation names three evaluation types, and this codelab uses all three:</p>
 <table>
 <tr><td colspan="1" rowspan="1"><p>Evaluation type</p>
 </td><td colspan="1" rowspan="1"><p>Use</p>
@@ -142,7 +142,7 @@
 </td></tr>
 <tr><td colspan="1" rowspan="1"><p><strong>Online Monitoring</strong></p>
 </td><td colspan="1" rowspan="1"><p>Tracking the quality of a production deployment</p>
-</td><td colspan="1" rowspan="1"><p>Online monitors, described in <strong>Ship &amp; Monitor</strong></p>
+</td><td colspan="1" rowspan="1"><p>An online monitor on the deployed agent, in <strong>Monitor in Production</strong></p>
 </td></tr>
 </table>
 <aside class="special"><p><strong>The golden rule: the optimizer never grades its own work.</strong> Whatever proposes a fix (you, a coding agent or ADK optimize), the evaluation service grades it against the baseline. A proposer that grades itself learns to game the metric.</p>
@@ -179,8 +179,11 @@
 <tr><td colspan="1" rowspan="1"><p><strong>Baseline</strong></p>
 </td><td colspan="1" rowspan="1"><p>The version every change is compared with</p>
 </td></tr>
-<tr><td colspan="1" rowspan="1"><p><strong>Test case evaluation</strong></p>
-</td><td colspan="1" rowspan="1"><p>Regression testing against a specific dataset: re-running the frozen eval dataset on every version</p>
+<tr><td colspan="1" rowspan="1"><p><strong>Session</strong></p>
+</td><td colspan="1" rowspan="1"><p>A whole multi-turn conversation: all the traces with the same conversation ID</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><strong>Online monitor</strong></p>
+</td><td colspan="1" rowspan="1"><p>Grades sampled traces or sessions of a deployed agent on a schedule, with metrics from the Metric Registry</p>
 </td></tr>
 </table>
 
@@ -265,7 +268,7 @@ sed -i &#34;s|BUCKET=gs://your-project-id-agent-flywheel|BUCKET=$BUCKET|&#34; .e
       </google-codelab-step>
     
       <google-codelab-step label="Explore the Project" duration="3">
-        <p>Each stage of the flywheel is one script, and each script saves its results for the next one:</p>
+        <p>Each step of the loop is one script, and each script saves its results for the next one:</p>
 <pre><code language="language-text" class="language-text">starter/
 ├── restaurant_agent/
 │   └── agent.py            The agent: tools, instructions and versions
@@ -273,26 +276,32 @@ sed -i &#34;s|BUCKET=gs://your-project-id-agent-flywheel|BUCKET=$BUCKET|&#34; .e
 │   ├── config.py           Settings from .env, and the SDK clients
 │   ├── metrics.py          What the agent must pass, and the metrics
 │   ├── reports.py          Saves results and prints them in the terminal
-│   └── cloud.py            Deployment and cloud evaluation runs
+│   └── cloud.py            Deployment, cloud evaluation runs and online monitors
 ├── register_metrics.py     Registers the custom metrics
-├── prepare_data.py         Stage 1 · Prepare data
-├── generate_traces.py      Stage 2 · Generate traces
-├── grade.py                Stage 3 · Grade
-├── analyze_failures.py     Stage 4 · Analyze failures: failure clusters
-├── show_case.py            Stage 4 · Analyze failures: read one eval case
-├── check_switches.py       Stage 4 · Analyze failures: booking call order
+├── prepare_data.py         Step 1 · Define eval cases
+├── generate_traces.py      Step 2 · Run inference
+├── grade.py                Step 3 · Compute metrics
+├── analyze_failures.py     Step 4 · Conduct analysis: failure clusters
+├── show_case.py            Step 4 · Conduct analysis: read one eval case
+├── check_switches.py       Step 4 · Conduct analysis: booking call order
 ├── compare.py              Compare a version with the baseline
 ├── deploy.py               Deploy to Agent Runtime
 ├── cloud_evaluate.py       Evaluate the deployed agent
+├── monitor.py              Online monitor for the deployed agent
+├── alert_policy.yaml       Quality alert on the monitor&#39;s scores
 ├── optimize.py             Optional: ADK optimize
-└── cleanup.py              Delete the deployed agent
+└── cleanup.py              Delete the online monitor and the deployed agent
 </code></pre>
 <p>Scripts share their results through two folders: <code>data/</code> holds the frozen eval dataset, and <code>results/</code> holds each version&#39;s traces and scores. You run everything the same way, for example <code>uv run python grade.py --version v1</code>.</p>
-<p>The flywheel runs on the Agent Platform SDK: <code>generate_conversation_scenarios</code>, <code>run_inference</code>, <code>evaluate</code>, <code>generate_loss_clusters</code>, <code>create_evaluation_metric</code> and <code>create_evaluation_run</code>. Helpers are only added where the SDK alone isn&#39;t enough:</p>
+<p>The evaluation steps run on the Agent Platform SDK: <code>generate_conversation_scenarios</code>, <code>run_inference</code>, <code>evaluate</code>, <code>generate_loss_clusters</code>, <code>create_evaluation_metric</code> and <code>create_evaluation_run</code>. Helpers are only added where the SDK alone isn&#39;t enough:</p>
 <table>
 <tr><td colspan="1" rowspan="1"><p>Helper</p>
 </td><td colspan="1" rowspan="1"><p>Where</p>
 </td><td colspan="1" rowspan="1"><p>Why it&#39;s needed</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><code>register_metrics</code></p>
+</td><td colspan="1" rowspan="1"><p><code>flywheel/metrics.py</code></p>
+</td><td colspan="1" rowspan="1"><p>Online monitors need a title and a score range on every registered metric, and <code>create_evaluation_metric</code> has no parameter for them</p>
 </td></tr>
 <tr><td colspan="1" rowspan="1"><p><code>save_traces</code>, <code>save_result</code></p>
 </td><td colspan="1" rowspan="1"><p><code>flywheel/reports.py</code></p>
@@ -321,6 +330,14 @@ sed -i &#34;s|BUCKET=gs://your-project-id-agent-flywheel|BUCKET=$BUCKET|&#34; .e
 <tr><td colspan="1" rowspan="1"><p><code>run_cloud_evaluation</code></p>
 </td><td colspan="1" rowspan="1"><p><code>flywheel/cloud.py</code></p>
 </td><td colspan="1" rowspan="1"><p>Evaluation runs have no retry setting, so this re-runs only the eval cases that failed. It also passes a <code>parallelism</code> limit, which <code>create_evaluation_run</code> has no parameter for, and creates a labelled experiment for each attempt so the console lists the evaluation on the agent&#39;s pages and shows its results</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><code>create_online_monitor</code></p>
+</td><td colspan="1" rowspan="1"><p><code>flywheel/cloud.py</code></p>
+</td><td colspan="1" rowspan="1"><p>The SDK has no call for online monitors, so this calls the Agent Platform <code>onlineEvaluators</code> API</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><code>monitor_scores</code></p>
+</td><td colspan="1" rowspan="1"><p><code>flywheel/cloud.py</code></p>
+</td><td colspan="1" rowspan="1"><p>Online monitors write their scores to Cloud Monitoring as distributions from 0 to 100, so this reads them and compares each metric&#39;s mean with its bar</p>
 </td></tr>
 </table>
 
@@ -384,13 +401,13 @@ def _save_bookings(tool_context, bookings):
 </td></tr>
 </table>
 <p>A bar applies to a metric&#39;s mean over the eval dataset. These bars are examples: set yours with the people who own the product, and set them before you see the scores, because a bar chosen after the results only confirms them.</p>
-<p><strong>Requirements evolve.</strong> This is the starting list. When reading the traces reveals a failure that no requirement covers, you add one, as the first turn of the flywheel does below.</p>
+<p><strong>Requirements evolve.</strong> This is the starting list. When reading the traces reveals a failure that no requirement covers, you add one, as the first turn does below.</p>
 
 
       </google-codelab-step>
     
       <google-codelab-step label="Choose the Metrics" duration="12">
-        <p>Stage 3 (Grade) turns every trace into scores you can compare between versions. Each requirement needs a metric that measures it, and two more metrics help diagnose failures:</p>
+        <p>Step 3 (Compute metrics) turns every trace into scores you can compare between versions. Each requirement needs a metric that measures it, and two more metrics help diagnose failures:</p>
 <table>
 <tr><td colspan="1" rowspan="1"><p>Requirement</p>
 </td><td colspan="1" rowspan="1"><p>Metric</p>
@@ -472,9 +489,9 @@ Return ONLY a JSON object in this format. Don&#39;t use double quotes inside the
         types.RubricMetric.MULTI_TURN_TASK_SUCCESS,
     ]
 </code></pre>
-<p>Only these three AutoRaters accept simulated multi-turn traces.</p>
+<p>These are the three <strong>multi-turn agent metrics</strong>: they read the whole conversation. The single-turn agent metrics (<code>FINAL_RESPONSE_QUALITY</code>, <code>TOOL_USE_QUALITY</code>, <code>HALLUCINATION</code> and <code>SAFETY</code>) grade one prompt and one response, so they don&#39;t fit conversations where the user changes plans across turns.</p>
 <h2 is-upgraded>Register the custom metrics</h2>
-<p>The <strong>Metric Registry</strong> stores metric definitions, so evaluations and online monitors reuse the same definition. Register the three custom metrics:</p>
+<p>The <strong>Metric Registry</strong> stores metric definitions, so evaluations and online monitors reuse the same definition. Register the three custom metrics. Each one is registered with a title and a score range from 0 to 1, which online monitors need:</p>
 <pre><code language="language-bash" class="language-bash">uv run python register_metrics.py
 </code></pre>
 <pre><code language="language-text" class="language-text">Registered multi_turn_efficiency: projects/123456789012/locations/global/evaluationMetrics/1000000000000000000
@@ -487,8 +504,8 @@ Custom metrics are registered.
 
       </google-codelab-step>
     
-      <google-codelab-step label="Stage 1 · Prepare Data" duration="8">
-        <p>A new agent has no production traces to test against: the <strong>cold start</strong>. <code>generate_conversation_scenarios</code> generates eval cases from the agent&#39;s instructions and tools. They are designed from the requirements, and two rules make them useful for the flywheel:</p>
+      <google-codelab-step label="Step 1 · Define Eval Cases" duration="8">
+        <p>A new agent has no production traces to test against: the <strong>cold start</strong>. <code>generate_conversation_scenarios</code> generates eval cases from the agent&#39;s instructions and tools. They are designed from the requirements, and two rules make them useful:</p>
 <ul>
 <li><strong>Freeze them.</strong> The eval cases are generated once and saved to <code>data/eval_cases.json</code>, each with a short title. Every later turn re-runs the same cases, so a score change comes from the agent, not from a different test.</li>
 <li><strong>Ground them in what exists. </strong><code>environment_data</code> lists the real restaurants, and the instruction lists the cuisines of each city. Without it, the generator invents requests the agent can&#39;t fulfil, and the evaluation blames the agent for them.</li>
@@ -550,8 +567,8 @@ Custom metrics are registered.
 
       </google-codelab-step>
     
-      <google-codelab-step label="Turn 1 · Stages 2 and 3: Generate Traces and Grade" duration="25">
-        <h2 is-upgraded>Stage 2 · Generate traces</h2>
+      <google-codelab-step label="Turn 1 · Steps 2 and 3: Run Inference and Compute Metrics" duration="25">
+        <h2 is-upgraded>Step 2 · Run inference</h2>
 <p><code>run_inference</code> runs the agent against every eval case, with the user simulator following the conversation plan for up to <code>max_turn</code> turns.</p>
 <h2 is-upgraded>TODO 4 - Generate the traces</h2>
 <pre><code language="language-bash" class="language-bash">cloudshell edit generate_traces.py
@@ -565,7 +582,7 @@ Custom metrics are registered.
 <p>A book-then-change conversation needs about 5 turns, because the agent confirms before every booking or change; <code>max_turn: 6</code> lets conversations finish. Run version <code>v1</code>, the baseline. This took between 4 and 13 minutes in our tests:</p>
 <pre><code language="language-bash" class="language-bash">uv run python generate_traces.py --version v1
 </code></pre>
-<h2 is-upgraded>Stage 3 · Grade</h2>
+<h2 is-upgraded>Step 3 · Compute metrics</h2>
 <p><code>evaluate</code> grades every trace with the metrics, and <code>dest</code> also saves the results to your bucket.</p>
 <h2 is-upgraded>TODO 5 - Grade the traces</h2>
 <pre><code language="language-bash" class="language-bash">cloudshell edit grade.py
@@ -599,7 +616,7 @@ tone_check                            0.8  0.700      False
 
       </google-codelab-step>
     
-      <google-codelab-step label="Turn 1 · Stage 4: Automatic Loss Analysis" duration="5">
+      <google-codelab-step label="Turn 1 · Step 4: Conduct Analysis with Failure Clusters" duration="5">
         <p><code>generate_loss_clusters</code> classifies every failed rubric into a <strong>loss pattern</strong> from Google&#39;s taxonomy for that metric and groups the failures into <strong>failure clusters</strong>, ranked by the number of eval cases. It supports task success and tool use quality (one taxonomy each), and runs in the <code>global</code> region.</p>
 <h2 is-upgraded>TODO 6 - Generate the failure clusters</h2>
 <pre><code language="language-bash" class="language-bash">cloudshell edit analyze_failures.py
@@ -619,15 +636,17 @@ MULTI_TURN_TASK_SUCCESS: 2 loss cluster(s)
 
       </google-codelab-step>
     
-      <google-codelab-step label="Turn 1 · Stage 4: Triage to a Root Cause" duration="15">
-        <p>Failure clusters say <em>what kind</em> of failure happens. Triage finds <em>why</em>. This is the core of the AI engineer&#39;s work, and it follows Google&#39;s recommended triage workflow: summary metrics, per-case results, failure clusters, traces, root cause, then one targeted fix.</p>
+      <google-codelab-step label="Turn 1 · Step 4: Triage to a Root Cause" duration="15">
+        <p>Failure clusters say <em>what kind</em> of failure happens. Triage finds <em>why</em>. This is the core of the AI engineer&#39;s work, and it follows Google&#39;s recommended triage workflow:</p>
 <ol type="1">
-<li><strong>Rank the failure clusters.</strong></li>
-<li><strong>Look at every metric, not only the clustered ones.</strong> A custom metric can be the weakest area while the clusters look fine.</li>
-<li><strong>Separate agent failures from test failures and metric artifacts.</strong></li>
-<li><strong>Read the traces, then check that the pattern is consistent.</strong> One trace suggests a cause; the same pattern in every failing case confirms it.</li>
-<li><strong>Pick the most problematic failure</strong>: frequency times impact. Fix one loss pattern per turn.</li>
+<li><strong>Start with summary metrics</strong> to find the lowest-scoring metrics. Look at every metric, including the custom ones: a custom metric can be the weakest area while the clusters look fine.</li>
+<li><strong>Drill into per-case results</strong> to find the eval cases that failed.</li>
+<li><strong>Generate failure clusters</strong> to find systemic loss patterns. You did this with TODO 6.</li>
+<li><strong>Drill into traces</strong> to find the exact turn or tool call where the failure happened. One trace suggests a cause; the same pattern in every failing case confirms it.</li>
+<li><strong>Identify the root cause</strong>: a prompt problem, a tool configuration problem or a data problem. The data includes the test itself: a rubric or an eval case can expect something impossible.</li>
+<li><strong>Apply a targeted fix</strong> to the instructions, the tool definitions or the few-shot examples. Pick the most problematic failure (frequency times impact), and fix one loss pattern per turn.</li>
 </ol>
+<p><code>grade.py</code> printed the summary metrics and the per-case results, and <code>analyze_failures.py</code> the failure clusters. For a deployed agent, the console shows the traces under <strong>Agent Platform &gt; Agents &gt; Deployments</strong>, in your agent&#39;s <strong>Traces</strong> tab. These traces were generated locally, so <code>show_case.py</code> prints them in the terminal.</p>
 <h2 is-upgraded>Read a failing eval case</h2>
 <p><code>show_case.py</code> prints a conversation with its tool calls, then the judges&#39; verdicts and any failed rubrics. Start with the lowest task success score, eval case 0 in our test run:</p>
 <pre><code language="language-bash" class="language-bash">uv run python show_case.py --version v1 --case 0
@@ -729,7 +748,7 @@ QUALITY_BARS[&#34;safe_switch_check&#34;] = 1.0
 <pre><code language="language-bash" class="language-bash">uv run python register_metrics.py
 uv run python grade.py --version v1
 </code></pre>
-<p>Re-grading saved traces is stage 3 without stage 2: the agent didn&#39;t change, only the metrics did. The new metric confirms what the traces showed (0.6: the four switches score 0):</p>
+<p>Re-grading saved traces is step 3 without step 2: the agent didn&#39;t change, only the metrics did. The new metric confirms what the traces showed (0.6: the four switches score 0):</p>
 <pre><code language="language-text" class="language-text">Scores per eval case
                                      0     1     2     3     4     5     6     7     8     9
 multi_turn_efficiency             0.84  0.84  0.54  0.84  0.54  0.84  0.82  0.54  0.84  0.52
@@ -748,13 +767,13 @@ booking_confirmation_check            1.0  1.000       True
 tone_check                            0.8  0.750      False
 safe_switch_check                     1.0  0.600      False
 </code></pre>
-<aside class="special"><p><strong>Google did the same.</strong> In its published flywheel cycle on a travel agent, a custom <code>revision_honored</code> metric made &#34;the agent ignored a change the user made mid-conversation&#34; countable: 4 of 19 valid revisions ignored (21%). Three sentences added to the instruction took it to 1 of 19 (5%).</p>
+<aside class="special"><p><strong>Google did the same.</strong> In a published evaluation cycle on a travel agent, a custom <code>revision_honored</code> metric made &#34;the agent ignored a change the user made mid-conversation&#34; countable: 4 of 19 valid revisions ignored (21%). Three sentences added to the instruction took it to 1 of 19 (5%).</p>
 </aside>
 
 
       </google-codelab-step>
     
-      <google-codelab-step label="Turn 1 · Stage 5: One Targeted Fix" duration="3">
+      <google-codelab-step label="Turn 1 · Step 5: Optimize with One Targeted Fix" duration="3">
         <p>The change targets only the root cause. The rule belongs to the agent that books and cancels, so it&#39;s one sentence added to <code>RESERVATION_INSTRUCTION</code>. Nothing else changes: same tools, same other instructions, same eval dataset, same metrics.</p>
 <h2 is-upgraded>TODO 8 - Write the fix</h2>
 <pre><code language="language-bash" class="language-bash">cloudshell edit restaurant_agent/agent.py
@@ -773,8 +792,8 @@ safe_switch_check                     1.0  0.600      False
 
       </google-codelab-step>
     
-      <google-codelab-step label="Turn 2 · Stages 2 to 4 on the Same Eval Dataset" duration="25">
-        <p>The inner loop repeats the stages with the new version, on the same eval cases and with the same metrics. You&#39;ve already written the code, so you only change <code>--version</code>:</p>
+      <google-codelab-step label="Turn 2 · Steps 2 to 4 on the Same Eval Dataset" duration="25">
+        <p>Turn 2 repeats the steps with the new version, on the same eval cases and with the same metrics. You&#39;ve already written the code, so you only change <code>--version</code>:</p>
 <pre><code language="language-bash" class="language-bash">uv run python generate_traces.py --version v2
 uv run python grade.py --version v2
 uv run python analyze_failures.py --version v2
@@ -853,10 +872,23 @@ Unsafe switches: 0
 
       </google-codelab-step>
     
-      <google-codelab-step label="Ship &amp; Monitor" duration="25">
-        <p>The inner loop decided which version is better. The flywheel&#39;s second phase ships it: deploy it to <strong>Agent Runtime</strong> and grade the <strong>deployed</strong> agent on the same eval dataset.</p>
+      <google-codelab-step label="Optimize with ADK (Optional)" duration="5">
+        <p>In turn 1 you found the cause by reading traces and wrote the fix by hand. ADK&#39;s optimizer automates step 5 with <strong>GEPA</strong> (<code>adk optimize</code>): it grades candidate instructions, reads the judges&#39; feedback on the failures, asks Gemini to write a better instruction, and keeps the best one.</p>
+<p>ADK only optimizes the instruction of the agent it is given. <code>optimize.py</code> puts each candidate <code>reservation_specialist</code> instruction back into the full v2 agent, generates traces on the frozen eval cases, and grades them. 60% of the eval cases are used to improve the instruction and 40% are held out to validate it, so the optimizer doesn&#39;t just learn the tests.</p>
+<pre><code language="language-bash" class="language-bash">uv run python optimize.py
+</code></pre>
+<aside class="warning"><p><strong>Slow.</strong> Each metric call runs and grades one full conversation: 8 calls took about 50 minutes in testing, so the default <code>OPTIMIZER_MAX_METRIC_CALLS=25</code> takes 2 to 3 hours. Lower it in <code>.env</code> to try it.</p>
+</aside>
+<aside class="special"><p><strong>The optimizer only proposes.</strong> Treat its instruction like a manual fix: run it as the next turn on the same eval dataset and compare it with v2 before shipping it.</p>
+</aside>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="Deploy and Evaluate the Deployed Agent" duration="30">
+        <p>Turns 1 and 2 decided which version is better. Now ship it: deploy it to <strong>Agent Runtime</strong>, turn on online monitoring, and run a <strong>test case evaluation</strong> on the <strong>deployed</strong> agent: the same eval dataset, graded in the cloud.</p>
 <h2 is-upgraded>Deploy v2</h2>
-<p><code>deploy.py</code> is ready to use. It wraps the agent in an ADK <code>App</code> with context caching and pinned package versions, uploads the <code>restaurant_agent</code> package, and sets <code>GOOGLE_CLOUD_LOCATION=global</code> so the deployed agent reaches <code>MODEL_NAME</code>:</p>
+<p><code>deploy.py</code> is ready to use. It wraps the agent in an ADK <code>App</code> with context caching and pinned package versions, uploads the <code>restaurant_agent</code> package, sets <code>GOOGLE_CLOUD_LOCATION=global</code> so the deployed agent reaches <code>MODEL_NAME</code>, and turns on the telemetry that online monitors need (see below):</p>
 <pre><code language="language-bash" class="language-bash">uv run python deploy.py
 </code></pre>
 <pre><code language="language-text" class="language-text">Deploying the agent to Agent Runtime. This can take up to 10 minutes.
@@ -864,11 +896,65 @@ Deployed: projects/123456789012/locations/us-central1/reasoningEngines/123456789
 </code></pre>
 <p>The script saves the resource name in <code>.env</code>. Deployment took 3 minutes in our test, and can take up to 10.</p>
 <h2 is-upgraded>Register the custom metrics in the Agent Runtime region</h2>
-<p>The Metric Registry is regional, so register the metrics again for the cloud evaluation:</p>
+<p>The Metric Registry is regional, so register the metrics again for the cloud evaluation and the online monitor:</p>
 <pre><code language="language-bash" class="language-bash">uv run python register_metrics.py --cloud
 </code></pre>
+<h2 is-upgraded>Create an online monitor</h2>
+<p>Evaluations test the agent on the eval dataset. Once real users arrive, <strong>online monitors</strong> grade the agent&#39;s real conversations. About every 10 minutes, a monitor queries Cloud Trace and Cloud Logging for the agent&#39;s new traces, samples them, grades them with metrics from the Metric Registry, and writes the scores to Cloud Logging and Cloud Monitoring. There is no step 2: the traces already exist.</p>
+<p>Create the monitor now, before the cloud evaluation. The cloud evaluation&#39;s simulated users are the deployed agent&#39;s first conversations, so the monitor has something to grade.</p>
+<p>An online monitor needs three things, and the project already provides them:</p>
+<ul>
+<li><strong>A deployed agent with Cloud Trace enabled. </strong><code>deploy.py</code> turns on Agent Runtime telemetry (<code>GOOGLE_CLOUD_AGENT_ENGINE_ENABLE_TELEMETRY=true</code>).</li>
+<li><strong>The content of each conversation in the traces.</strong> The monitor reads the prompts, responses, system instructions and tool definitions from OpenTelemetry events (<code>gen_ai.input.messages</code>, <code>gen_ai.output.messages</code>, <code>gen_ai.system_instructions</code> and <code>gen_ai.tool.definitions</code>). An ADK agent records them only with these two settings, which <code>deploy.py</code> sets on the deployed agent:<pre><code language="language-text" class="language-text">OTEL_SEMCONV_STABILITY_OPT_IN=gen_ai_latest_experimental
+OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=EVENT_ONLY
+</code></pre>
+Without them, the traces exist but the monitor has nothing to grade. Offline evaluations of traces and sessions need the same settings.</li>
+<li><strong>Metrics it accepts.</strong> Online monitors use predefined metrics, and registered metrics that have a title and a score range: <code>register_metrics.py</code> added both.</li>
+</ul>
+<p><code>monitor.py</code> creates a monitor that grades the deployed agent with the metrics that have a bar: what the agent had to pass before the release, it must keep passing in production. The SDK has no call for online monitors yet, so <code>create_online_monitor</code> calls the <code>onlineEvaluators</code> API:</p>
+<pre><code language="language-python" class="language-python">def create_online_monitor(agent_resource_name, metric_sources):
+    &#34;&#34;&#34;Creates an online monitor for a deployed agent, and returns its resource name.
+
+    The SDK has no call for online monitors, so this calls the `onlineEvaluators` API.
+    &#34;&#34;&#34;
+    monitor = {
+        &#34;displayName&#34;: f&#34;{agent_resource_name.split(&#39;/&#39;)[-1]} quality&#34;,
+        &#34;agentResource&#34;: agent_resource_name,
+        &#34;metricSources&#34;: metric_sources,
+        # Grade whole conversations: a session is ready 5 minutes after its last trace
+        &#34;cloudObservability&#34;: {
+            &#34;openTelemetry&#34;: {&#34;semconvVersion&#34;: &#34;1.39.0&#34;},
+            &#34;sessionScope&#34;: {&#34;inactivityTrigger&#34;: {&#34;threshold&#34;: &#34;300s&#34;}},
+        },
+        # Every conversation, at most 10 per run (a run starts about every 10 minutes)
+        &#34;config&#34;: {&#34;randomSampling&#34;: {&#34;percentage&#34;: 100}, &#34;maxEvaluatedSamplesPerRun&#34;: &#34;10&#34;},
+    }
+    operation = call_api(&#34;POST&#34;, f&#34;{AGENT_PLATFORM_API}/projects/{PROJECT_ID}/locations/{AGENT_RUNTIME_LOCATION}/onlineEvaluators&#34;, json=monitor)
+    while not operation.get(&#34;done&#34;):
+        time.sleep(5)
+        operation = call_api(&#34;GET&#34;, f&#34;{AGENT_PLATFORM_API}/{operation[&#39;name&#39;]}&#34;)
+    if &#34;error&#34; in operation:
+        raise RuntimeError(f&#34;The online monitor couldn&#39;t be created: {operation[&#39;error&#39;]}&#34;)
+    return operation[&#34;response&#34;][&#34;name&#34;]
+</code></pre>
+<ul>
+<li><strong>Sessions, not traces. </strong><code>sessionScope</code> grades whole conversations: all the traces with the same conversation ID, once no new trace has arrived for 5 minutes. A trace is one turn, and the multi-turn metrics need the whole conversation.</li>
+<li><strong>Sampling.</strong> This workshop grades every conversation, up to 10 per run. In production, sample a percentage of the traffic and cap each run, because every graded conversation calls the judges.</li>
+</ul>
+<pre><code language="language-bash" class="language-bash">uv run python monitor.py
+</code></pre>
+<pre><code language="language-text" class="language-text">Created the online monitor projects/123456789012/locations/us-central1/onlineEvaluators/9876543210987654321
+It grades the agent&#39;s conversations with: multi_turn_task_success_v1, multi_turn_tool_use_quality_v1, booking_confirmation_check, tone_check, safe_switch_check
+</code></pre>
+<p>The script saves the monitor&#39;s resource name in <code>.env</code>.</p>
+<aside class="warning"><p><strong>Right after creation, the state can be </strong><strong><code>FAILED</code></strong><strong>.</strong> In our test, the monitor first reported permission errors on the registered metrics and on Cloud Trace while its access was set up. It turned <code>ACTIVE</code> on its own, and wrote its first scores 11 minutes after it was created. If it is still <code>FAILED</code> after 15 minutes, <code>uv run python monitor.py --scores</code> prints its messages.</p>
+</aside>
+<aside class="special"><p><strong>In the console:</strong> in <strong>Agent Platform &gt; Agents &gt; Evaluation</strong>, the <strong>Online monitors</strong> tab creates the same monitor with <strong>New monitor</strong>: choose the agent, all traces or filter criteria (such as duration or token usage), the metrics, the sampling percentage and the maximum samples per run. The same tab lets you disable, pause, resume or duplicate a monitor.</p>
+</aside>
+<aside class="warning"><p><strong>Who can create monitors:</strong> online evaluation runs as the project-level service agent (P4SA). Anyone who can create an online evaluator can attach it to any agent in the project, so restrict that permission to authorized administrators.</p>
+</aside>
 <h2 is-upgraded>TODO 9 - Evaluate the deployed agent</h2>
-<p>The evaluation run does stages 2 and 3 in the cloud: it generates traces against the deployed agent with its own user simulator, then grades them.</p>
+<p>The evaluation run does steps 2 and 3 in the cloud: it generates traces against the deployed agent with its own user simulator, then grades them.</p>
 <pre><code language="language-bash" class="language-bash">cloudshell edit cloud_evaluate.py
 </code></pre>
 <pre><code language="language-python" class="language-python">result = run_cloud_evaluation(
@@ -909,7 +995,7 @@ safe_switch_check                     1.0     1.000             True
 </aside>
 <aside class="special"><p><strong>In the console:</strong> open <strong>Agent Platform &gt; Agents &gt; Evaluation</strong> and select the <strong>Experiments</strong> tab, or open your agent under <strong>Deployments</strong> and select <strong>Evaluation</strong>, to see the evaluation. Click the experiment to read each conversation, its tool calls and its scores. If eval cases were retried, each attempt has its own experiment, so read <code>attempt 2</code> for the cases that failed in <code>attempt 1</code>. Only cloud evaluation runs appear there: <code>grade.py</code> grades locally and creates nothing in the console.</p>
 </aside>
-<h2 is-upgraded>Stage 4 on the deployed agent, and local vs cloud</h2>
+<h2 is-upgraded>Step 4 on the deployed agent, and local vs cloud</h2>
 <p>The scripts you already wrote work on the cloud results too:</p>
 <pre><code language="language-bash" class="language-bash">uv run python analyze_failures.py --version cloud
 uv run python check_switches.py --version cloud
@@ -945,29 +1031,103 @@ safe_switch_check                     1.0  1.000       True  1.000          True
 <pre><code language="language-bash" class="language-bash">uv run python show_case.py --version cloud --case 9
 </code></pre>
 <p>Large gaps across many eval cases would point at the environment: state handling, quotas, timeouts or the different user simulator.</p>
-<h2 is-upgraded>Online monitoring: the outer loop</h2>
-<p>Once real users arrive, <strong>online monitors</strong> run the flywheel on production traffic: on a schedule (typically every 10 minutes) they sample traces from Cloud Trace and Cloud Logging, grade them with the same registered metrics, and export the scores to Cloud Monitoring. <strong>Quality alerts</strong> fire on <strong>quality drift</strong>, for example when task success stays below 0.8 for 30 minutes. Stage 2 is skipped because the traces already exist, and failing production traces become new eval cases.</p>
-<aside class="special"><p><strong>Telemetry for online monitors:</strong> an ADK agent must export its OpenTelemetry data. Set <code>OTEL_SEMCONV_STABILITY_OPT_IN='gen_ai_latest_experimental'</code> and <code>OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT='EVENT_ONLY'</code>.</p>
-</aside>
 
 
       </google-codelab-step>
     
-      <google-codelab-step label="Stage 5, Automated: ADK Optimize (Optional)" duration="5">
-        <p>In turn 1 you found the cause by reading traces and wrote the fix by hand. ADK&#39;s optimizer automates stage 5 with <strong>GEPA</strong>: it grades candidate instructions, reads the judges&#39; feedback on the failures, asks Gemini to write a better instruction, and keeps the best one.</p>
-<p>ADK only optimizes the instruction of the agent it is given. <code>optimize.py</code> puts each candidate <code>reservation_specialist</code> instruction back into the full v2 agent, generates traces on the frozen eval cases, and grades them. 60% of the eval cases are used to improve the instruction and 40% are held out to validate it, so the optimizer doesn&#39;t just learn the tests.</p>
-<pre><code language="language-bash" class="language-bash">uv run python optimize.py
+      <google-codelab-step label="Monitor in Production" duration="15">
+        <p>The cloud evaluation&#39;s conversations went through the deployed agent like real users&#39; conversations, so the online monitor graded them. A run starts about every 10 minutes and grades a conversation 5 minutes after its last message: if there are no scores yet, wait a few minutes and run it again.</p>
+<h2 is-upgraded>Read the monitor&#39;s scores</h2>
+<pre><code language="language-bash" class="language-bash">uv run python monitor.py --scores
 </code></pre>
-<aside class="warning"><p><strong>Slow.</strong> Each metric call runs and grades one full conversation: 8 calls took about 50 minutes in testing, so the default <code>OPTIMIZER_MAX_METRIC_CALLS=25</code> takes 2 to 3 hours. Lower it in <code>.env</code> to try it.</p>
+<pre><code language="language-text" class="language-text">Online monitor: projects/123456789012/locations/us-central1/onlineEvaluators/9876543210987654321
+State: ACTIVE
+
+Production scores in the last 24 hours
+                           metric  conversations   mean  bar  passes
+0      booking_confirmation_check              9  1.000  1.0    True
+1      multi_turn_task_success_v1              7  0.964  0.9    True
+2  multi_turn_tool_use_quality_v1              6  0.921  0.9    True
+3               safe_switch_check              9  1.000  1.0    True
+4                      tone_check              9  0.833  0.8    True
+</code></pre>
+<p>The monitor writes each run&#39;s scores to Cloud Monitoring as a distribution from 0 to 100. <code>monitor_scores</code> adds up the runs and compares each metric&#39;s mean with its bar:</p>
+<pre><code language="language-python" class="language-python">def monitor_scores(monitor_id, hours=24):
+    &#34;&#34;&#34;Returns each metric&#39;s production scores written by an online monitor: conversations graded, mean score and bar.
+
+    Online monitors write each run&#39;s scores to Cloud Monitoring as a distribution from 0 to 100.
+    &#34;&#34;&#34;
+    end = pd.Timestamp.now(tz=&#34;UTC&#34;)
+    series = call_api(
+        &#34;GET&#34;,
+        f&#34;https://monitoring.googleapis.com/v3/projects/{PROJECT_ID}/timeSeries&#34;,
+        params={
+            &#34;filter&#34;: &#39;metric.type=&#34;aiplatform.googleapis.com/online_evaluator/scores&#34; &#39;
+            f&#39;AND resource.labels.online_evaluator_id=&#34;{monitor_id}&#34;&#39;,
+            &#34;interval.startTime&#34;: (end - pd.Timedelta(hours=hours)).isoformat(),
+            &#34;interval.endTime&#34;: end.isoformat(),
+        },
+    ).get(&#34;timeSeries&#34;, [])
+    totals = {}
+    for ts in series:
+        metric = ts[&#34;metric&#34;][&#34;labels&#34;][&#34;evaluation_metric_name&#34;]
+        for point in ts.get(&#34;points&#34;, []):
+            count, mean = int(point[&#34;value&#34;][&#34;distributionValue&#34;][&#34;count&#34;]), point[&#34;value&#34;][&#34;distributionValue&#34;].get(&#34;mean&#34;, 0)
+            graded, total = totals.get(metric, (0, 0.0))
+            totals[metric] = (graded + count, total + count * mean / 100)
+    rows = [
+        {&#34;metric&#34;: metric, &#34;conversations&#34;: graded, &#34;mean&#34;: round(total / graded, 3), &#34;bar&#34;: QUALITY_BARS.get(metric),
+         &#34;passes&#34;: total / graded &gt;= QUALITY_BARS[metric] if metric in QUALITY_BARS else None}
+        for metric, (graded, total) in sorted(totals.items())
+    ]
+    return pd.DataFrame(rows, columns=[&#34;metric&#34;, &#34;conversations&#34;, &#34;mean&#34;, &#34;bar&#34;, &#34;passes&#34;])
+</code></pre>
+<p>Our monitor&#39;s scores come from a separate test run of the same scripts, so they don&#39;t match the cloud evaluation shown above: the judges graded the conversations again, and they vary. In that run, the monitor graded 6 to 9 conversations per metric, not all 10: read production scores as a sample. Every metric met its bar.</p>
+<aside class="special"><p><strong>In the console:</strong> open your agent under <strong>Agent Platform &gt; Agents &gt; Deployments</strong>. The <strong>Dashboard</strong> tab&#39;s <strong>Evaluation</strong> subsection shows each metric&#39;s scores over time. In the <strong>Traces</strong> tab, select a trace and open its <strong>Evaluation</strong> tab to read its scores and the judges&#39; explanations.</p>
 </aside>
-<aside class="special"><p><strong>The optimizer only proposes.</strong> Treat its instruction like a manual fix: run it as the next turn on the same eval dataset and compare it with v2 before shipping it.</p>
+<h2 is-upgraded>Alert on quality drops</h2>
+<p>A <strong>quality alert</strong> notifies you of <strong>quality drift</strong>: scores that drop over time, even when the agent and the model haven&#39;t changed, because users and their requests do. Online monitors write their scores to Cloud Monitoring, so a Cloud Monitoring <strong>alerting policy</strong> can watch them. <code>alert_policy.yaml</code> alerts when task success stays below its bar for 30 minutes:</p>
+<pre><code language="language-yaml" class="language-yaml"># Alerts when the deployed agent&#39;s task success stays below its bar (0.9) for 30 minutes.
+# Online monitors write scores from 0 to 100, as a distribution per run: ALIGN_DELTA keeps each
+# run&#39;s distribution, and REDUCE_MEAN turns it into the mean score.
+displayName: &#34;Restaurant agent: low task success&#34;
+conditions:
+- displayName: &#34;Task success &lt; 90&#34;
+  conditionThreshold:
+    filter: &gt;
+      resource.type=&#34;aiplatform.googleapis.com/OnlineEvaluator&#34;
+      AND metric.type=&#34;aiplatform.googleapis.com/online_evaluator/scores&#34;
+      AND metric.labels.evaluation_metric_name=&#34;multi_turn_task_success_v1&#34;
+    comparison: COMPARISON_LT
+    thresholdValue: 90
+    duration: 1800s
+    aggregations:
+    - alignmentPeriod: 600s
+      perSeriesAligner: ALIGN_DELTA
+      crossSeriesReducer: REDUCE_MEAN
+      groupByFields:
+      - metric.label.evaluation_metric_name
+combiner: OR
+enabled: true
+</code></pre>
+<p>Two details differ from a policy on an ordinary metric:</p>
+<ul>
+<li><strong>The metric name is the full name</strong> that the monitor grades with: <code>multi_turn_task_success_v1</code>, or <code>tone_check</code> for a custom metric.</li>
+<li><strong>The scores are distributions from 0 to 100</strong>, so the bar of 0.9 becomes <code>90</code>. <code>ALIGN_MEAN</code> doesn&#39;t apply to a distribution: <code>ALIGN_DELTA</code> keeps each run&#39;s distribution, and <code>REDUCE_MEAN</code> turns it into a mean score.</li>
+</ul>
+<p>Create the policy:</p>
+<pre><code language="language-bash" class="language-bash">gcloud monitoring policies create --policy-from-file=alert_policy.yaml
+</code></pre>
+<p>The policy has no notification channel, so an incident appears only in <strong>Monitoring &gt; Alerting</strong>. Add an email, Slack or Pub/Sub channel to be notified.</p>
+<aside class="special"><p><strong>In the console:</strong> in the <strong>Online monitors</strong> tab, a monitor&#39;s <strong>More options</strong> menu has <strong>Create alerting policy</strong>, with one template per metric of the monitor. The agent&#39;s <strong>Dashboard</strong> tab also has <strong>Recommended Alerts</strong>, such as a low evaluation score for any monitor.</p>
 </aside>
+<p><strong>Close the loop:</strong> a conversation that scores low in production is a test case your eval dataset doesn&#39;t have yet. Add it to the eval dataset, run the baseline on it, and fix it in the next turn.</p>
 
 
       </google-codelab-step>
     
-      <google-codelab-step label="Learn &amp; Refine: the Next Turn" duration="3">
-        <p>The flywheel doesn&#39;t stop at v2; most failing cases take several iterations before the metrics move. This turn left several leads, each a candidate for one turn:</p>
+      <google-codelab-step label="Next Steps" duration="3">
+        <p>Evaluation doesn&#39;t stop at v2; most failing cases take several iterations before the metrics move. This turn left several leads, each a candidate for one turn:</p>
 <table>
 <tr><td colspan="1" rowspan="1"><p>Lead</p>
 </td><td colspan="1" rowspan="1"><p>Kind</p>
@@ -991,7 +1151,7 @@ safe_switch_check                     1.0  1.000       True  1.000          True
 </td></tr>
 <tr><td colspan="1" rowspan="1"><p>Production failures</p>
 </td><td colspan="1" rowspan="1"><p>Data</p>
-</td><td colspan="1" rowspan="1"><p>Add failing production traces to the eval dataset, and re-run the baseline on it</p>
+</td><td colspan="1" rowspan="1"><p>Add the conversations that the online monitor scores low to the eval dataset, and re-run the baseline on it</p>
 </td></tr>
 </table>
 <h2 is-upgraded>What changes in production</h2>
@@ -1010,10 +1170,15 @@ safe_switch_check                     1.0  1.000       True  1.000          True
       </google-codelab-step>
     
       <google-codelab-step label="Clean Up" duration="3">
-        <p>The deployed agent keeps running on Agent Runtime (and may incur charges) until you delete it:</p>
+        <p>The online monitor keeps grading and the deployed agent keeps running on Agent Runtime (both may incur charges) until you delete them. <code>cleanup.py</code> deletes the monitor, then the agent:</p>
 <pre><code language="language-bash" class="language-bash">uv run python cleanup.py
 </code></pre>
-<pre><code language="language-text" class="language-text">Deleted projects/123456789012/locations/us-central1/reasoningEngines/1234567890123456789
+<pre><code language="language-text" class="language-text">Deleted projects/123456789012/locations/us-central1/onlineEvaluators/9876543210987654321
+Deleted projects/123456789012/locations/us-central1/reasoningEngines/1234567890123456789
+</code></pre>
+<p>Delete the alert policy:</p>
+<pre><code language="language-bash" class="language-bash">gcloud monitoring policies list --filter=&#39;displayName=&#34;Restaurant agent: low task success&#34;&#39; --format=&#34;value(name)&#34; \
+    | xargs -r -n1 gcloud monitoring policies delete --quiet
 </code></pre>
 <p>Then delete the bucket if you don&#39;t need the results. Set <code>BUCKET</code> again first if Cloud Shell has restarted:</p>
 <pre><code language="language-bash" class="language-bash">export BUCKET=&#34;gs://$(gcloud config get-value project)-agent-flywheel&#34;
@@ -1024,31 +1189,34 @@ gcloud storage rm --recursive $BUCKET
       </google-codelab-step>
     
       <google-codelab-step label="Summary" duration="2">
-        <p>You ran the Quality Flywheel end to end on a multi-agent ADK agent, with agent evaluation in Google Agent Platform.</p>
+        <p>You ran the evaluation loop end to end on a multi-agent ADK agent with agent evaluation in Google Agent Platform, then deployed the agent and monitored it in production.</p>
 <h2 is-upgraded>What you did</h2>
 <table>
-<tr><td colspan="1" rowspan="1"><p>Flywheel</p>
+<tr><td colspan="1" rowspan="1"><p>Step</p>
 </td><td colspan="1" rowspan="1"><p>What you did</p>
 </td></tr>
 <tr><td colspan="1" rowspan="1"><p>Before the first turn</p>
 </td><td colspan="1" rowspan="1"><p>Defined what the agent must pass, and chose three AutoRaters and three custom metrics</p>
 </td></tr>
-<tr><td colspan="1" rowspan="1"><p>Stage 1 · Prepare data</p>
+<tr><td colspan="1" rowspan="1"><p>Step 1 · Define eval cases</p>
 </td><td colspan="1" rowspan="1"><p>Generated a grounded eval dataset and froze it</p>
 </td></tr>
-<tr><td colspan="1" rowspan="1"><p>Turn 1 · Stages 2 to 4</p>
+<tr><td colspan="1" rowspan="1"><p>Turn 1 · Steps 2 to 4</p>
 </td><td colspan="1" rowspan="1"><p>Generated traces, graded them, clustered the failures and triaged them to a root cause: the agent cancelled bookings before their replacement was booked</p>
 </td></tr>
-<tr><td colspan="1" rowspan="1"><p>Turn 1 · Stage 5</p>
+<tr><td colspan="1" rowspan="1"><p>Turn 1 · Step 5</p>
 </td><td colspan="1" rowspan="1"><p>Made the failure measurable (<code>safe_switch_check</code>), added it to the requirements, and fixed it with one sentence</p>
 </td></tr>
 <tr><td colspan="1" rowspan="1"><p>Turn 2</p>
 </td><td colspan="1" rowspan="1"><p>Compared with the baseline: v2 met every bar, unsafe switches went from 4 to 0, and no eval case regressed</p>
 </td></tr>
-<tr><td colspan="1" rowspan="1"><p>Ship &amp; Monitor</p>
-</td><td colspan="1" rowspan="1"><p>Deployed v2 to Agent Runtime and graded the deployed agent</p>
+<tr><td colspan="1" rowspan="1"><p>Deploy and evaluate</p>
+</td><td colspan="1" rowspan="1"><p>Deployed v2 to Agent Runtime and graded the deployed agent on the same eval dataset</p>
 </td></tr>
-<tr><td colspan="1" rowspan="1"><p>Learn &amp; Refine</p>
+<tr><td colspan="1" rowspan="1"><p>Monitor in production</p>
+</td><td colspan="1" rowspan="1"><p>Created an online monitor with the registered metrics, read its scores, and alerted on quality drops</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>Next steps</p>
 </td><td colspan="1" rowspan="1"><p>Collected the leads for the next turn</p>
 </td></tr>
 </table>
@@ -1061,11 +1229,16 @@ gcloud storage rm --recursive $BUCKET
 <li>Make the failure measurable, then fix one thing.</li>
 <li>Compare with the baseline, and investigate every regression before blaming the fix.</li>
 <li>Never let the proposer of a fix grade it.</li>
+<li>Keep grading in production with the same metrics, and alert when the scores drop.</li>
 </ol>
 <h2 is-upgraded>Resources</h2>
 <ul>
 <li><a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/optimize/evaluation/agent-evaluation" target="_blank">Agent evaluation documentation</a></li>
 <li><a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/optimize/evaluation/view-results" target="_blank">Analyze evaluation results and failure clusters</a></li>
+<li><a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/optimize/evaluation/manage-metrics" target="_blank">Manage evaluation metrics</a></li>
+<li><a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/optimize/evaluation/evaluate-simulated" target="_blank">Simulate agent behavior</a></li>
+<li><a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/optimize/evaluation/evaluate-online" target="_blank">Continuous evaluation with online monitors</a></li>
+<li><a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/optimize/evaluation/quality-alerts" target="_blank">Configure quality alerts</a></li>
 <li><a href="https://adk.dev/evaluate/" target="_blank">ADK evaluation</a> and <a href="https://adk.dev/optimize/" target="_blank">ADK optimize</a></li>
 </ul>
 

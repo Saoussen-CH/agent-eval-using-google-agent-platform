@@ -1,0 +1,22 @@
+# Alerts when the deployed agent's task success stays below its bar (0.9) for 30 minutes.
+# Online monitors write scores from 0 to 100, as a distribution per run: ALIGN_DELTA keeps each
+# run's distribution, and REDUCE_MEAN turns it into the mean score.
+displayName: "Restaurant agent: low task success"
+conditions:
+- displayName: "Task success < 90"
+  conditionThreshold:
+    filter: >
+      resource.type="aiplatform.googleapis.com/OnlineEvaluator"
+      AND metric.type="aiplatform.googleapis.com/online_evaluator/scores"
+      AND metric.labels.evaluation_metric_name="multi_turn_task_success_v1"
+    comparison: COMPARISON_LT
+    thresholdValue: 90
+    duration: 1800s
+    aggregations:
+    - alignmentPeriod: 600s
+      perSeriesAligner: ALIGN_DELTA
+      crossSeriesReducer: REDUCE_MEAN
+      groupByFields:
+      - metric.label.evaluation_metric_name
+combiner: OR
+enabled: true

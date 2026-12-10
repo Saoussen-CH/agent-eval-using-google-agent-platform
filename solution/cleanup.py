@@ -1,10 +1,17 @@
-"""Deletes the deployed agent, which keeps running until you delete it.
+"""Deletes the online monitor and the deployed agent, which keep running until you delete them.
 
 Run: uv run python cleanup.py
 """
 import os
 
+from flywheel.cloud import delete_online_monitor
 from flywheel.config import ae_client, save_env
+
+monitor_name = os.environ.get("MONITOR_RESOURCE_NAME")
+if monitor_name:
+    delete_online_monitor(monitor_name)
+    save_env(MONITOR_RESOURCE_NAME="")
+    print(f"Deleted {monitor_name}")
 
 agent_resource_name = os.environ.get("AGENT_RESOURCE_NAME")
 if not agent_resource_name:

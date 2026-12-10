@@ -1,4 +1,4 @@
-"""Stage 3 · Grade: scores a version's saved traces, and checks them against the bars.
+"""Step 3 · Compute metrics: scores a version's saved traces, and checks them against the bars.
 
 Run: uv run python grade.py --version v1
 """

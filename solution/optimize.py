@@ -1,4 +1,4 @@
-"""Optional. Stage 5, automated: ADK optimize (GEPA) proposes the next reservation instruction.
+"""Optional. Step 5, automated: ADK optimize (GEPA) proposes the next reservation instruction.
 
 It only proposes: evaluate its instruction as the next version, like v2.
 

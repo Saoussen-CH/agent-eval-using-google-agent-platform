@@ -1,16 +1,19 @@
-"""Deployment and cloud evaluation runs. The SDK has no call for these steps, or doesn't retry them."""
+"""Deployment, cloud evaluation runs and online monitors. The SDK has no call for these steps, or doesn't retry them."""
 import time
 from importlib.metadata import version
 
+import google.auth
 import httpx
 import pandas as pd
 from agentplatform import types
 from agentplatform.frameworks import AdkApp
 from google.adk.agents.context_cache_config import ContextCacheConfig
 from google.adk.apps import App
+from google.auth.transport.requests import AuthorizedSession
 from google.genai import errors
 
-from flywheel.config import AGENT_RUNTIME_LOCATION, BUCKET, EVAL_DATE, LOCATION, MODEL_NAME, ae_client
+from flywheel.config import AGENT_RUNTIME_LOCATION, BUCKET, EVAL_DATE, LOCATION, MODEL_NAME, PROJECT_ID, ae_client
+from flywheel.metrics import QUALITY_BARS
 
 
 def retry_on_disconnect(call, attempts=5, delay_seconds=15):
@@ -67,6 +70,10 @@ def deploy_adk_agent(agent):
             ],
             "env_vars": {
                 "GOOGLE_CLOUD_AGENT_ENGINE_ENABLE_TELEMETRY": "true",
+                # Online monitors grade the agent's OpenTelemetry traces: these two settings make ADK
+                # record the prompts, responses, instructions and tool definitions in them
+                "OTEL_SEMCONV_STABILITY_OPT_IN": "gen_ai_latest_experimental",
+                "OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT": "EVENT_ONLY",
                 # `MODEL_NAME` is served from `global`, not the Agent Runtime region
                 "GOOGLE_CLOUD_LOCATION": LOCATION,
                 "MODEL_NAME": MODEL_NAME,
@@ -164,3 +171,79 @@ def run_cloud_evaluation(dataset, max_attempts=3, retry_delay_seconds=60, parall
         evaluation_dataset=[types.EvaluationDataset(eval_dataset_df=merged_df, candidate_name=candidate)],
         metadata=metadata,
     )
+
+
+def call_api(method, url, **kwargs):
+    """Calls a Google Cloud REST API with your Application Default Credentials, and returns the JSON response."""
+    credentials, _ = google.auth.default(scopes=["https://www.googleapis.com/auth/cloud-platform"], quota_project_id=PROJECT_ID)
+    response = AuthorizedSession(credentials).request(method, url, **kwargs)
+    response.raise_for_status()
+    return response.json()
+
+
+AGENT_PLATFORM_API = f"https://{AGENT_RUNTIME_LOCATION}-aiplatform.googleapis.com/v1beta1"
+
+
+def create_online_monitor(agent_resource_name, metric_sources):
+    """Creates an online monitor for a deployed agent, and returns its resource name.
+
+    The SDK has no call for online monitors, so this calls the `onlineEvaluators` API.
+    """
+    monitor = {
+        "displayName": f"{agent_resource_name.split('/')[-1]} quality",
+        "agentResource": agent_resource_name,
+        "metricSources": metric_sources,
+        # Grade whole conversations: a session is ready 5 minutes after its last trace
+        "cloudObservability": {
+            "openTelemetry": {"semconvVersion": "1.39.0"},
+            "sessionScope": {"inactivityTrigger": {"threshold": "300s"}},
+        },
+        # Every conversation, at most 10 per run (a run starts about every 10 minutes)
+        "config": {"randomSampling": {"percentage": 100}, "maxEvaluatedSamplesPerRun": "10"},
+    }
+    operation = call_api("POST", f"{AGENT_PLATFORM_API}/projects/{PROJECT_ID}/locations/{AGENT_RUNTIME_LOCATION}/onlineEvaluators", json=monitor)
+    while not operation.get("done"):
+        time.sleep(5)
+        operation = call_api("GET", f"{AGENT_PLATFORM_API}/{operation['name']}")
+    if "error" in operation:
+        raise RuntimeError(f"The online monitor couldn't be created: {operation['error']}")
+    return operation["response"]["name"]
+
+
+def get_online_monitor(name):
+    return call_api("GET", f"{AGENT_PLATFORM_API}/{name}")
+
+
+def delete_online_monitor(name):
+    call_api("DELETE", f"{AGENT_PLATFORM_API}/{name}")
+
+
+def monitor_scores(monitor_id, hours=24):
+    """Returns each metric's production scores written by an online monitor: conversations graded, mean score and bar.
+
+    Online monitors write each run's scores to Cloud Monitoring as a distribution from 0 to 100.
+    """
+    end = pd.Timestamp.now(tz="UTC")
+    series = call_api(
+        "GET",
+        f"https://monitoring.googleapis.com/v3/projects/{PROJECT_ID}/timeSeries",
+        params={
+            "filter": 'metric.type="aiplatform.googleapis.com/online_evaluator/scores" '
+            f'AND resource.labels.online_evaluator_id="{monitor_id}"',
+            "interval.startTime": (end - pd.Timedelta(hours=hours)).isoformat(),
+            "interval.endTime": end.isoformat(),
+        },
+    ).get("timeSeries", [])
+    totals = {}
+    for ts in series:
+        metric = ts["metric"]["labels"]["evaluation_metric_name"]
+        for point in ts.get("points", []):
+            count, mean = int(point["value"]["distributionValue"]["count"]), point["value"]["distributionValue"].get("mean", 0)
+            graded, total = totals.get(metric, (0, 0.0))
+            totals[metric] = (graded + count, total + count * mean / 100)
+    rows = [
+        {"metric": metric, "conversations": graded, "mean": round(total / graded, 3), "bar": QUALITY_BARS.get(metric),
+         "passes": total / graded >= QUALITY_BARS[metric] if metric in QUALITY_BARS else None}
+        for metric, (graded, total) in sorted(totals.items())
+    ]
+    return pd.DataFrame(rows, columns=["metric", "conversations", "mean", "bar", "passes"])

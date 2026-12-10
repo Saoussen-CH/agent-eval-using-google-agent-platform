@@ -1,4 +1,4 @@
-"""Stage 1 · Prepare data: generates the eval cases once and freezes them in data/eval_cases.json.
+"""Step 1 · Define eval cases: generates the eval cases once and freezes them in data/eval_cases.json.
 
 Run: uv run python prepare_data.py
 """

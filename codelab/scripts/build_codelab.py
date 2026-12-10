@@ -6,6 +6,7 @@ Placeholders in the template:
     {{def:file:a,b}}       Top-level definitions from a solution/ file
     {{log:name}}           The terminal output in codelab/outputs/name.log
     {{log:name|regex}}     Only the lines of that output that match the regex
+    {{file:name}}          A whole solution/ file, such as a YAML file
 """
 import ast
 import re
@@ -49,6 +50,10 @@ def definitions(file, names):
     return fence("python", "".join(parts))
 
 
+def whole_file(name):
+    return fence({".yaml": "yaml", ".py": "python"}.get(Path(name).suffix, "text"), (SOLUTION / name).read_text())
+
+
 def log(spec):
     name, _, keep = spec.partition("|")
     text = (CODELAB / "outputs" / f"{name}.log").read_text()
@@ -63,6 +68,7 @@ def main():
     text = re.sub(r"\{\{todo:(\d+)\}\}", lambda m: todo(m[1]), text)
     text = re.sub(r"\{\{def:([^:}]+):([^}]+)\}\}", lambda m: definitions(m[1], m[2]), text)
     text = re.sub(r"\{\{log:([^}]+)\}\}", lambda m: log(m[1]), text)
+    text = re.sub(r"\{\{file:([^}]+)\}\}", lambda m: whole_file(m[1]), text)
     assert "{{" not in text.replace("{{{", ""), re.findall(r"\{\{[^}]*\}\}", text)
     (CODELAB / "index.lab.md").write_text(text)
     print(f"Wrote index.lab.md ({len(text.splitlines())} lines)")

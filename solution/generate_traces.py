@@ -1,4 +1,4 @@
-"""Stage 2 · Generate traces: runs a version of the agent against the frozen eval dataset.
+"""Step 2 · Run inference: runs a version of the agent against the frozen eval dataset.
 
 Run: uv run python generate_traces.py --version v1
 """

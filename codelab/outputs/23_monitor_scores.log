@@ -1,0 +1,10 @@
+Online monitor: projects/123456789012/locations/us-central1/onlineEvaluators/9876543210987654321
+State: ACTIVE
+
+Production scores in the last 24 hours
+                           metric  conversations   mean  bar  passes
+0      booking_confirmation_check              9  1.000  1.0    True
+1      multi_turn_task_success_v1              7  0.964  0.9    True
+2  multi_turn_tool_use_quality_v1              6  0.921  0.9    True
+3               safe_switch_check              9  1.000  1.0    True
+4                      tone_check              9  0.833  0.8    True
