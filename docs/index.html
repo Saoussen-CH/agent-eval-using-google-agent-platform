@@ -505,7 +505,7 @@ Custom metrics are registered.
       <google-codelab-step label="Turn 1 · Steps 2 and 3: Run Inference and Compute Metrics" duration="25">
         <h2 is-upgraded>Step 2 · Run inference</h2>
 <p><code>client.evals.run_inference</code> runs the agent against every eval case, with the user simulator following the conversation plan for up to <code>max_turn</code> turns. The user simulator plays the user, and the agent never sees the conversation plan:</p>
-<p class="image-container"><img alt="An eval case&amp;rsquo;s starting prompt and conversation plan drive the user simulator, which talks to the multi-agent agent; the conversation is recorded as a trace" src="img/4958b14b5e92d489.png"></p>
+<p class="image-container"><img alt="An eval case&amp;rsquo;s starting prompt and conversation plan drive the user simulator, which talks to the multi-agent agent; the conversation is recorded as a trace" src="img/9f5d3a9ca3822663.png"></p>
 <h2 is-upgraded>TODO 4 - Generate the traces</h2>
 <pre><code language="language-bash" class="language-bash">cloudshell edit generate_traces.py
 </code></pre>
@@ -710,7 +710,7 @@ safe_switch_check                     1.0  0.600      False
       <google-codelab-step label="Turn 1 · Step 5: Optimize with One Targeted Fix" duration="3">
         <p>The change targets only the root cause. The rule belongs to the agent that books and cancels, so it&#39;s one sentence added to <code>RESERVATION_INSTRUCTION</code>. Nothing else changes: same tools, same other instructions, same eval dataset, same metrics.</p>
 <p>The fix changes only the order of the calls in a switch: book the new restaurant first, cancel the old booking last.</p>
-<p class="image-container"><img alt="In v1, the agent cancels the Italian booking before booking the seafood restaurant, so the user holds no table in between; a safe switch books the new restaurant first and cancels the old one last" src="img/a2a37ce5b4cd3f7f.png"></p>
+<p class="image-container"><img alt="In v1, the agent cancels the booking at restaurant A before booking restaurant B, so the user holds no table in between; a safe switch books restaurant B first and cancels the booking at A last" src="img/4c48bb524dbcffab.png"></p>
 <h2 is-upgraded>TODO 8 - Write the fix</h2>
 <pre><code language="language-bash" class="language-bash">cloudshell edit restaurant_agent/agent.py
 </code></pre>

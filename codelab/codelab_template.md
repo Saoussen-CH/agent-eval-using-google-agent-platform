@@ -553,7 +553,7 @@ The change targets only the root cause. The rule belongs to the agent that books
 
 The fix changes only the order of the calls in a switch: book the new restaurant first, cancel the old booking last.
 
-![In v1, the agent cancels the Italian booking before booking the seafood restaurant, so the user holds no table in between; a safe switch books the new restaurant first and cancels the old one last](diagrams/switch_order.png)
+![In v1, the agent cancels the booking at restaurant A before booking restaurant B, so the user holds no table in between; a safe switch books restaurant B first and cancels the booking at A last](diagrams/switch_order.png)
 
 ### TODO 8 - Write the fix
 
